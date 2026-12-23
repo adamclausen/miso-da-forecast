@@ -1,0 +1,51 @@
+name: Daily Forecast & Dashboard
+
+on:
+  schedule:
+    # 13:00 UTC = 7:00 AM CST (winter) / 8:00 AM CDT (summer) — safely before 9:30 AM CT bid cutoff
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Refresh weather & recent MISO market data
+        run: |
+          python src/ingest_weather.py --mode live --forecast-days 3
+          python src/ingest_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
+          python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)" --datasets da rt load_forecast
+
+      - name: Rebuild features, score settled forecasts, predict tomorrow & build dashboard
+        run: |
+          python src/features.py
+          python src/score_daily.py
+          python src/predict_daily.py --offline
+          python src/build_dashboard.py
+
+      - name: Commit & push updated data and dashboard
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ reports/ docs/
+          if ! git diff --cached --quiet; then
+            git commit -m "Daily forecast & dashboard update ($(date -u +%Y-%m-%d))"
+            git push
+          else
+            echo "No changes to commit."
+          fi

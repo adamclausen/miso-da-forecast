@@ -1,0 +1,11 @@
+{
+  "scored_rows": 24,
+  "scored_days": 1,
+  "baseline_oof_mae": 10.322,
+  "live_mae": 4.191,
+  "trailing_14d_mae": 4.191,
+  "live_coverage_80": 0.958,
+  "before_cutoff_pct": 0.0,
+  "drift_alert": false,
+  "drift_message": "Collecting initial live track record (1 settled days so far)."
+}

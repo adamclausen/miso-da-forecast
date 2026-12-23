@@ -1,0 +1,109 @@
+{
+  "n_days": 540,
+  "start_date": "2025-06-28",
+  "end_date": "2026-12-19",
+  "battery_specs": {
+    "mw": 100.0,
+    "hours": 4,
+    "rte": 0.85
+  },
+  "virtual_spread_specs": {
+    "mw": 10.0,
+    "deadband": 5.0,
+    "risk_cap": 200.0
+  },
+  "virtual_battery": {
+    "perfect_hindsight": {
+      "days": 540,
+      "active_days": 540,
+      "total_pnl": 9772529.7,
+      "avg_daily_pnl": 18097.28,
+      "usd_per_kw_month": 5.51,
+      "capture_pct": 100.0,
+      "max_drawdown": 0.0,
+      "sharpe_daily": 15.14
+    },
+    "model_comp_resid": {
+      "days": 540,
+      "active_days": 540,
+      "total_pnl": 8804797.85,
+      "avg_daily_pnl": 16305.18,
+      "usd_per_kw_month": 4.96,
+      "capture_pct": 90.1,
+      "max_drawdown": -11941.65,
+      "sharpe_daily": 14.18
+    },
+    "model_direct_resid": {
+      "days": 540,
+      "active_days": 540,
+      "total_pnl": 8817272.85,
+      "avg_daily_pnl": 16328.28,
+      "usd_per_kw_month": 4.97,
+      "capture_pct": 90.2,
+      "max_drawdown": -21848.4,
+      "sharpe_daily": 14.16
+    },
+    "naive_d1_dispatch": {
+      "days": 540,
+      "active_days": 540,
+      "total_pnl": 7885800.1,
+      "avg_daily_pnl": 14603.33,
+      "usd_per_kw_month": 4.44,
+      "capture_pct": 80.7,
+      "max_drawdown": -57543.6,
+      "sharpe_daily": 12.36
+    },
+    "fixed_heuristic": {
+      "days": 540,
+      "active_days": 540,
+      "total_pnl": 8117914.5,
+      "avg_daily_pnl": 15033.17,
+      "usd_per_kw_month": 4.58,
+      "capture_pct": 83.1,
+      "max_drawdown": -69773.35,
+      "sharpe_daily": 12.81
+    }
+  },
+  "virtual_spread": {
+    "always_inc": {
+      "active_hours": 12960,
+      "total_pnl": 288181.1,
+      "total_pnl_capped": 590120.4,
+      "win_rate": 0.681,
+      "sharpe_daily": 1.16,
+      "sharpe_capped": 4.26,
+      "worst_hour_pnl": -64491.7,
+      "max_drawdown": -168910.8
+    },
+    "persistence_d2": {
+      "active_hours": 12954,
+      "total_pnl": -52398.1,
+      "total_pnl_capped": 182179.8,
+      "win_rate": 0.569,
+      "sharpe_daily": -0.25,
+      "sharpe_capped": 1.59,
+      "worst_hour_pnl": -64491.7,
+      "max_drawdown": -227333.8
+    },
+    "model_vs_rt_lag48": {
+      "active_hours": 9340,
+      "total_pnl": -98817.4,
+      "total_pnl_capped": 117757.7,
+      "win_rate": 0.563,
+      "sharpe_daily": -0.5,
+      "sharpe_capped": 1.14,
+      "worst_hour_pnl": -64491.7,
+      "max_drawdown": -200562.5
+    },
+    "model_qband_filter": {
+      "active_hours": 6300,
+      "total_pnl": -76084.1,
+      "total_pnl_capped": 57680.9,
+      "win_rate": 0.562,
+      "sharpe_daily": -0.47,
+      "sharpe_capped": 0.69,
+      "worst_hour_pnl": -17792.4,
+      "max_drawdown": -184890.8
+    }
+  }
+}

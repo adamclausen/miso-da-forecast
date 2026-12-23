@@ -1,0 +1,160 @@
+{
+  "eval_rows": 17328,
+  "start_utc": "2024-12-30 05:00:00+00:00",
+  "end_utc": "2026-12-22 04:00:00+00:00",
+  "spike_threshold": 100.0,
+  "overall": {
+    "naive_d1": {
+      "n": 17328,
+      "mae": 13.837,
+      "rmse": 30.455,
+      "pinball_p50": 6.919,
+      "neg_count": 24,
+      "neg_recall": 0.0,
+      "spike_count": 711,
+      "spike_recall": 0.602
+    },
+    "naive_d7": {
+      "n": 17328,
+      "mae": 21.194,
+      "rmse": 51.405,
+      "pinball_p50": 10.597,
+      "neg_count": 24,
+      "neg_recall": 0.0,
+      "spike_count": 711,
+      "spike_recall": 0.231
+    }
+  },
+  "by_period": {
+    "naive_d1": {
+      "Off-Peak": {
+        "n": 9408,
+        "mae": 11.244,
+        "rmse": 24.33,
+        "pinball_p50": 5.622,
+        "neg_count": 24,
+        "neg_recall": 0.0,
+        "spike_count": 175,
+        "spike_recall": 0.537
+      },
+      "Peak": {
+        "n": 7920,
+        "mae": 16.918,
+        "rmse": 36.415,
+        "pinball_p50": 8.459,
+        "neg_count": 0,
+        "neg_recall": null,
+        "spike_count": 536,
+        "spike_recall": 0.623
+      }
+    },
+    "naive_d7": {
+      "Off-Peak": {
+        "n": 9408,
+        "mae": 16.242,
+        "rmse": 42.694,
+        "pinball_p50": 8.121,
+        "neg_count": 24,
+        "neg_recall": 0.0,
+        "spike_count": 175,
+        "spike_recall": 0.08
+      },
+      "Peak": {
+        "n": 7920,
+        "mae": 27.076,
+        "rmse": 60.135,
+        "pinball_p50": 13.538,
+        "neg_count": 0,
+        "neg_recall": null,
+        "spike_count": 536,
+        "spike_recall": 0.28
+      }
+    }
+  },
+  "by_season": {
+    "naive_d1": {
+      "Fall (SON)": {
+        "n": 4370,
+        "mae": 14.551,
+        "rmse": 33.741,
+        "pinball_p50": 7.276,
+        "neg_count": 11,
+        "neg_recall": 0.0,
+        "spike_count": 128,
+        "spike_recall": 0.57
+      },
+      "Spring (MAM)": {
+        "n": 4414,
+        "mae": 9.622,
+        "rmse": 13.334,
+        "pinball_p50": 4.811,
+        "neg_count": 13,
+        "neg_recall": 0.0,
+        "spike_count": 11,
+        "spike_recall": 0.182
+      },
+      "Summer (JJA)": {
+        "n": 4416,
+        "mae": 13.385,
+        "rmse": 30.396,
+        "pinball_p50": 6.693,
+        "neg_count": 0,
+        "neg_recall": null,
+        "spike_count": 311,
+        "spike_recall": 0.588
+      },
+      "Winter (DJF)": {
+        "n": 4128,
+        "mae": 18.072,
+        "rmse": 38.853,
+        "pinball_p50": 9.036,
+        "neg_count": 0,
+        "neg_recall": null,
+        "spike_count": 261,
+        "spike_recall": 0.651
+      }
+    },
+    "naive_d7": {
+      "Fall (SON)": {
+        "n": 4370,
+        "mae": 17.654,
+        "rmse": 45.856,
+        "pinball_p50": 8.827,
+        "neg_count": 11,
+        "neg_recall": 0.0,
+        "spike_count": 128,
+        "spike_recall": 0.328
+      },
+      "Spring (MAM)": {
+        "n": 4414,
+        "mae": 10.605,
+        "rmse": 14.703,
+        "pinball_p50": 5.303,
+        "neg_count": 13,
+        "neg_recall": 0.0,
+        "spike_count": 11,
+        "spike_recall": 0.0
+      },
+      "Summer (JJA)": {
+        "n": 4416,
+        "mae": 22.776,
+        "rmse": 51.021,
+        "pinball_p50": 11.388,
+        "neg_count": 0,
+        "neg_recall": null,
+        "spike_count": 311,
+        "spike_recall": 0.302
+      },
+      "Winter (DJF)": {
+        "n": 4128,
+        "mae": 34.571,
+        "rmse": 76.487,
+        "pinball_p50": 17.285,
+        "neg_count": 0,
+        "neg_recall": null,
+        "spike_count": 261,
+        "spike_recall": 0.107
+      }
+    }
+  }
+}

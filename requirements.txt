@@ -1,0 +1,8 @@
+gridstatus
+pandas
+pyarrow
+duckdb
+requests
+lightgbm
+scikit-learn
+matplotlib

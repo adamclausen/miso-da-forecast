@@ -1,0 +1,13 @@
+{
+  "engine": "hgb",
+  "quantiles": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "components": [
+    "da_energy",
+    "da_congestion",
+    "da_loss"
+  ]
+}
