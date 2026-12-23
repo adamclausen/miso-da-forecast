@@ -136,13 +136,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             fig_fc.add_vrect(x0=h - 0.45, x1=h + 0.45, fillcolor="rgba(239, 68, 68, 0.14)", line_width=0)
 
     fig_fc.update_layout(
-        title=f"MINN.HUB DA LMP 24-Hour Forecast — Operating Day {op_day_label} (Green=Charge, Red=Discharge)",
         xaxis_title="Hour Ending (Fixed EST)",
         yaxis_title="$/MWh",
         template="plotly_dark",
         height=390,
-        margin=dict(l=55, r=25, t=50, b=45),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=55, r=20, t=20, b=85),
+        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5),
     )
 
     # Chart 2: Component breakdown (MEC / MCC / MLC)
@@ -152,14 +151,13 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         fig_comp.add_trace(go.Bar(x=fc["est_he"], y=fc["pred_mcc_p50"], name="Congestion (MCC)", marker_color="#f59e0b"))
         fig_comp.add_trace(go.Bar(x=fc["est_he"], y=fc["pred_mlc_p50"], name="Loss (MLC)", marker_color="#a855f7"))
     fig_comp.update_layout(
-        title="Predicted LMP Components (MEC + MCC + MLC)",
         xaxis_title="Hour Ending (Fixed EST)",
         yaxis_title="$/MWh",
         barmode="relative",
         template="plotly_dark",
         height=330,
-        margin=dict(l=55, r=25, t=50, b=45),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=55, r=20, t=20, b=80),
+        legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5),
     )
 
     # Chart 3: Virtual Battery Cumulative P&L
@@ -181,13 +179,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             )
         )
     fig_batt.update_layout(
-        title="Virtual Battery Cumulative P&L (100 MW / 400 MWh, 85% RTE, DA Settlement)",
         xaxis_title="Operating Date",
         yaxis_title="Cumulative P&L ($M)",
         template="plotly_dark",
-        height=360,
-        margin=dict(l=55, r=25, t=50, b=45),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        height=370,
+        margin=dict(l=55, r=20, t=20, b=95),
+        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5),
     )
 
     # Chart 4: Seasonal Walk-Forward MAE
@@ -201,13 +198,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         vals = [mm["by_season"][key].get(s, {}).get("mae", None) for s in seasons]
         fig_seas.add_trace(go.Bar(x=seasons, y=vals, name=lbl, marker_color=color))
     fig_seas.update_layout(
-        title="Walk-Forward Out-of-Sample MAE by Season ($/MWh)",
         yaxis_title="MAE ($/MWh)",
         barmode="group",
         template="plotly_dark",
         height=330,
-        margin=dict(l=55, r=25, t=50, b=45),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=55, r=20, t=20, b=75),
+        legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="center", x=0.5),
     )
 
     comp_m = mm["overall"]["comp_resid"]
@@ -252,9 +248,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     .kpi .sub {{ font-size: 0.8rem; color: #94a3b8; margin-top: 3px; }}
     .card {{
       background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-      padding: 12px; margin-bottom: 16px;
+      padding: 14px; margin-bottom: 16px;
     }}
-    .grid2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }}
+    .card h3 {{
+      margin: 0 0 8px 0; font-size: 1rem; font-weight: 600; color: #f8fafc;
+    }}
+    .grid2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }}
     footer {{ color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 20px; }}
   </style>
 </head>
@@ -292,12 +291,24 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <div class="sub">Live MAE: {f"${lm['live_mae']:.2f}" if lm.get('live_mae') is not None else "Pending"}</div>
       </div>
     </div>
-    <div class="card">{_fig_html(fig_fc, include_plotlyjs="cdn")}</div>
-    <div class="grid2">
-      <div class="card">{_fig_html(fig_comp)}</div>
-      <div class="card">{_fig_html(fig_seas)}</div>
+    <div class="card">
+      <h3>MINN.HUB DA LMP 24-Hour Forecast — Operating Day {op_day_label} (Green = Charge, Red = Discharge)</h3>
+      {_fig_html(fig_fc, include_plotlyjs="cdn")}
     </div>
-    <div class="card">{_fig_html(fig_batt)}</div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Predicted LMP Components (MEC + MCC + MLC)</h3>
+        {_fig_html(fig_comp)}
+      </div>
+      <div class="card">
+        <h3>Walk-Forward Out-of-Sample MAE by Season ($/MWh)</h3>
+        {_fig_html(fig_seas)}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Virtual Battery Cumulative P&amp;L (100 MW / 400 MWh, 85% RTE, DA Settlement)</h3>
+      {_fig_html(fig_batt)}
+    </div>
     <footer>Paper trading only · Public MISO &amp; Open-Meteo data · Automated via GitHub Actions &amp; GitHub Pages</footer>
   </div>
 </body>
