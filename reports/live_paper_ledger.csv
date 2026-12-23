@@ -1,3 +1,2 @@
 operating_date,status,before_cutoff,active_hours,total_mw,exp_net_pnl,actual_net_pnl,actual_fees,always_inc_pnl
-2026-12-21,settled,False,11,11.0,43.28,83.84,5.5,67.52
 2026-12-24,pending,False,5,5.0,12.43,,,

@@ -1,11 +1,11 @@
 {
-  "scored_rows": 24,
-  "scored_days": 1,
+  "scored_rows": 0,
+  "scored_days": 0,
   "baseline_oof_mae": 10.322,
-  "live_mae": 4.191,
-  "trailing_14d_mae": 4.191,
-  "live_coverage_80": 0.958,
-  "before_cutoff_pct": 0.0,
+  "live_mae": null,
+  "trailing_14d_mae": null,
+  "live_coverage_80": null,
+  "before_cutoff_pct": null,
   "drift_alert": false,
-  "drift_message": "Collecting initial live track record (1 settled days so far)."
+  "drift_message": "No settled live forecasts yet \u2014 accumulating track record."
 }
