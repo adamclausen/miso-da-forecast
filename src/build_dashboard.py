@@ -64,7 +64,28 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     ledger_sum_path = reports_dir / "live_paper_summary.json"
     lps = json.loads(ledger_sum_path.read_text()) if ledger_sum_path.exists() else {}
     ledger_csv_path = reports_dir / "live_paper_ledger.csv"
-    ledger_df = pd.read_csv(ledger_csv_path).tail(10) if ledger_csv_path.exists() else pd.DataFrame()
+    ledger_df = pd.read_csv(ledger_csv_path).tail(14) if ledger_csv_path.exists() else pd.DataFrame()
+
+    # Load per-hour forecast + actual DA LMP for expandable day detail drawers
+    log_path = reports_dir / "daily_forecast_log.parquet"
+    da_path = Path("data/raw/miso/da_hourly_lmp.parquet")
+    hourly_detail: dict[str, pd.DataFrame] = {}
+    if log_path.exists():
+        ldf = pd.read_parquet(log_path)
+        if not ldf.empty:
+            ldf["interval_start_utc"] = pd.to_datetime(ldf["interval_start_utc"], utc=True)
+            ldf["_has_pred"] = ldf["comp_resid_p50"].notna().astype(int)
+            ldf = ldf.sort_values(["interval_start_utc", "_has_pred", "before_cutoff", "issued_at_utc"])
+            ldf = ldf.drop_duplicates(subset=["interval_start_utc"], keep="last").drop(columns=["_has_pred"])
+            if da_path.exists():
+                da_df = pd.read_parquet(da_path)
+                da_df["interval_start_utc"] = pd.to_datetime(da_df["Interval Start"], utc=True)
+                da_df = da_df[["interval_start_utc", "LMP"]].rename(columns={"LMP": "actual_da"}).drop_duplicates("interval_start_utc", keep="last")
+                ldf = ldf.merge(da_df, on="interval_start_utc", how="left")
+            else:
+                ldf["actual_da"] = np.nan
+            for op_d, grp in ldf.groupby("operating_date"):
+                hourly_detail[str(op_d)] = grp.sort_values("est_he").copy()
 
     latest_csv = _latest_forecast_csv(reports_dir)
     fc = pd.read_csv(latest_csv) if latest_csv else pd.DataFrame()
@@ -218,25 +239,100 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     drift_msg = lm.get("drift_message", "Live track record initializing.")
     banner_bg = "#7f1d1d" if drift else "#064e3b"
     banner_border = "#ef4444" if drift else "#10b981"
+    import ast
+
     ledger_rows_html = ""
     if ledger_df.empty:
-        ledger_rows_html = "<tr><td colspan='10'>No logged days yet.</td></tr>"
+        ledger_rows_html = "<tr><td colspan='5'>No logged days yet.</td></tr>"
     else:
         row_parts: list[str] = []
-        for _, r in ledger_df.iloc[::-1].iterrows():
+        for idx, (_, r) in enumerate(ledger_df.iloc[::-1].iterrows()):
+            op_d = str(r["operating_date"])
             ab = r["actual_batt_pnl"]
             hp = r["heuristic_pnl"]
-            op = r["oracle_pnl"]
+            op_p = r["oracle_pnl"]
+            ep = r["exp_batt_pnl"]
             cls = "pos" if pd.notna(ab) and ab >= 0 else ("neg" if pd.notna(ab) else "")
-            ab_str = f"${ab:,.0f}" if pd.notna(ab) else "—"
-            hp_str = f"${hp:,.0f}" if pd.notna(hp) else "—"
-            op_str = f"${op:,.0f}" if pd.notna(op) else "—"
+            ab_str = f"${ab:,.0f}" if pd.notna(ab) else "Pending"
+            badge = "Settled" if r["status"] == "settled" else "Pending"
+
+            chg_list = ast.literal_eval(str(r["chg_he"])) if pd.notna(r["chg_he"]) else []
+            dis_list = ast.literal_eval(str(r["dis_he"])) if pd.notna(r["dis_he"]) else []
+            inc_list = ast.literal_eval(str(r["qband_inc_he"])) if pd.notna(r["qband_inc_he"]) else []
+            dec_list = ast.literal_eval(str(r["qband_dec_he"])) if pd.notna(r["qband_dec_he"]) else []
+
+            buy_lines: list[str] = []
+            sell_lines: list[str] = []
+            buy_cost_act = sell_rev_act = 0.0
+            buy_cost_exp = sell_rev_exp = 0.0
+            has_act = False
+
+            hdf = hourly_detail.get(op_d)
+            if hdf is not None:
+                hmap = {int(hr["est_he"]): hr for _, hr in hdf.iterrows()}
+                for h in chg_list:
+                    hr = hmap.get(h)
+                    if hr is None:
+                        continue
+                    fp = float(hr["comp_resid_p50"])
+                    ap = hr["actual_da"]
+                    buy_cost_exp += 100.0 * fp
+                    ct_lbl = str(hr["interval_start_ct"]).replace(" CST", "").replace(" CDT", "")[-5:]
+                    if pd.notna(ap):
+                        has_act = True
+                        buy_cost_act += 100.0 * float(ap)
+                        buy_lines.append(f"<li>HE {h} ({ct_lbl} CT): forecast ${fp:.2f} → actual <b>${float(ap):.2f}</b>/MWh</li>")
+                    else:
+                        buy_lines.append(f"<li>HE {h} ({ct_lbl} CT): forecast <b>${fp:.2f}</b>/MWh</li>")
+
+                for h in dis_list:
+                    hr = hmap.get(h)
+                    if hr is None:
+                        continue
+                    fp = float(hr["comp_resid_p50"])
+                    ap = hr["actual_da"]
+                    sell_rev_exp += 100.0 * BATT_RTE * fp
+                    ct_lbl = str(hr["interval_start_ct"]).replace(" CST", "").replace(" CDT", "")[-5:]
+                    if pd.notna(ap):
+                        has_act = True
+                        sell_rev_act += 100.0 * BATT_RTE * float(ap)
+                        sell_lines.append(f"<li>HE {h} ({ct_lbl} CT): forecast ${fp:.2f} → actual <b>${float(ap):.2f}</b>/MWh</li>")
+                    else:
+                        sell_lines.append(f"<li>HE {h} ({ct_lbl} CT): forecast <b>${fp:.2f}</b>/MWh</li>")
+
+            cost_summary = f"Actual cost: <b>${buy_cost_act:,.0f}</b>" if has_act else f"Est. cost: <b>${buy_cost_exp:,.0f}</b>"
+            rev_summary = f"Actual rev: <b>${sell_rev_act:,.0f}</b>" if has_act else f"Est. rev: <b>${sell_rev_exp:,.0f}</b>"
+            comp_str = ""
+            if pd.notna(hp) and pd.notna(op_p):
+                comp_str = f" · vs. Fixed Hours: ${hp:,.0f} · Best Possible: ${op_p:,.0f}"
+            inc_str = f"HE {inc_list}" if inc_list else "None"
+            dec_str = f"HE {dec_list}" if dec_list else "None"
+            qb_pnl = r.get("qband_pnl")
+            qb_str = f" (${qb_pnl:,.0f})" if pd.notna(qb_pnl) else ""
+
             row_parts.append(
-                f"<tr><td>{r['operating_date']}</td><td>{r['status']}</td>"
-                f"<td>{r['chg_he']}</td><td>{r['dis_he']}</td>"
-                f"<td>${r['exp_batt_pnl']:,.0f}</td><td class='{cls}'>{ab_str}</td>"
-                f"<td>{hp_str}</td><td>{op_str}</td>"
-                f"<td>{r['qband_inc_he']}</td><td>{r['qband_dec_he']}</td></tr>"
+                f"<tr class='ledger-row' onclick='toggleDetail({idx})'>"
+                f"<td><b>{op_d}</b></td>"
+                f"<td>{badge}</td>"
+                f"<td>${ep:,.0f}</td>"
+                f"<td class='{cls}'>{ab_str}</td>"
+                f"<td><span class='btn-link' id='lbl-{idx}'>View trades ▾</span></td>"
+                f"</tr>"
+                f"<tr class='detail-row' id='det-{idx}'>"
+                f"<td colspan='5'><div class='detail-box'>"
+                f"<div style='font-size:0.86rem; color:#e2e8f0;'>"
+                f"<b>Virtual Battery (100 MW / 400 MWh, 85% efficiency)</b>{comp_str}"
+                f"</div>"
+                f"<div class='detail-grid'>"
+                f"<div><div class='detail-title'><span class='tag-buy'>BUY (Charge 400 MWh)</span> · {cost_summary}</div>"
+                f"<ul style='margin:0; padding-left:18px; font-size:0.83rem; line-height:1.55;'>{''.join(buy_lines) or '<li>No charge hours</li>'}</ul></div>"
+                f"<div><div class='detail-title'><span class='tag-sell'>SELL (Discharge 340 MWh)</span> · {rev_summary}</div>"
+                f"<ul style='margin:0; padding-left:18px; font-size:0.83rem; line-height:1.55;'>{''.join(sell_lines) or '<li>No discharge hours</li>'}</ul></div>"
+                f"</div>"
+                f"<div style='margin-top:10px; font-size:0.82rem; color:#94a3b8;'>"
+                f"<b>Optional DA vs. RT Spread (10 MW):</b> Sell DA / Buy RT: {inc_str} · Buy DA / Sell RT: {dec_str}{qb_str}"
+                f"</div>"
+                f"</div></td></tr>"
             )
         ledger_rows_html = "".join(row_parts)
 
@@ -288,6 +384,16 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     th {{ color: #94a3b8; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }}
     .pos {{ color: #34d399; font-weight: 600; }}
     .neg {{ color: #f87171; font-weight: 600; }}
+    .ledger-row {{ cursor: pointer; transition: background 0.15s ease; }}
+    .ledger-row:hover {{ background: rgba(59, 130, 246, 0.12); }}
+    .detail-row {{ display: none; background: #0f172a; }}
+    .detail-row.open {{ display: table-row; }}
+    .detail-box {{ padding: 12px 14px; border-left: 3px solid #3b82f6; }}
+    .detail-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 8px; }}
+    .detail-title {{ font-size: 0.78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }}
+    .tag-buy {{ color: #34d399; font-weight: 600; }}
+    .tag-sell {{ color: #f87171; font-weight: 600; }}
+    .btn-link {{ color: #60a5fa; font-size: 0.82rem; text-decoration: underline; }}
     .scroll-x {{ overflow-x: auto; }}
     footer {{ color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 20px; }}
   </style>
@@ -330,35 +436,31 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <h3>MINN.HUB DA LMP 24-Hour Forecast — Operating Day {op_day_label} (Green = Charge, Red = Discharge)</h3>
       {_fig_html(fig_fc, include_plotlyjs="cdn")}
     </div>
-    <div class="grid2">
-      <div class="card">
-        <h3>Predicted LMP Components (MEC + MCC + MLC)</h3>
-        {_fig_html(fig_comp)}
-      </div>
-      <div class="card">
-        <h3>Walk-Forward Out-of-Sample MAE by Season ($/MWh)</h3>
-        {_fig_html(fig_seas)}
-      </div>
+    <div class="card">
+      <h3>Predicted LMP Components (MEC + MCC + MLC)</h3>
+      {_fig_html(fig_comp)}
+    </div>
+    <div class="card">
+      <h3>Walk-Forward Out-of-Sample MAE by Season ($/MWh)</h3>
+      {_fig_html(fig_seas)}
     </div>
     <div class="card">
       <h3>Virtual Battery Cumulative P&amp;L (100 MW / 400 MWh, 85% RTE, DA Settlement)</h3>
       {_fig_html(fig_batt)}
     </div>
     <div class="card">
-      <h3>Live Paper-Trade Ledger (Recent 10 Days — 100 MW / 400 MWh Battery &amp; 10 MW Virtual Spread)</h3>
+      <h3>Paper-Trade Profit &amp; Loss (Click any day for buy/sell details)</h3>
       <div class="meta" style="margin-bottom: 10px;">
         Settled: {lps.get('settled_days', 0)} days · Pending: {lps.get('pending_days', 0)} ·
-        Live Battery P&amp;L: ${lps.get('total_battery_pnl', 0.0):,.0f} (vs. Heuristic ${lps.get('total_heuristic_pnl', 0.0):,.0f}) ·
-        Oracle Capture: {f"{lps['oracle_capture_pct']:.1f}%" if lps.get('oracle_capture_pct') is not None else "Pending"} ·
-        Q-Band Spread P&amp;L: ${lps.get('total_qband_pnl', 0.0):,.0f}
+        Total Live P&amp;L: <b>${lps.get('total_battery_pnl', 0.0):,.0f}</b>
+        (vs. Fixed Hours ${lps.get('total_heuristic_pnl', 0.0):,.0f}) ·
+        Best-Possible Capture: {f"{lps['oracle_capture_pct']:.1f}%" if lps.get('oracle_capture_pct') is not None else "Pending"}
       </div>
       <div class="scroll-x">
         <table>
           <thead>
             <tr>
-              <th>Date</th><th>Status</th><th>Chg HE</th><th>Dis HE</th>
-              <th>Exp Batt</th><th>Actual Batt</th><th>Heuristic</th><th>Oracle</th>
-              <th>INC HE (Q-Band)</th><th>DEC HE (Q-Band)</th>
+              <th>Date</th><th>Status</th><th>Expected P&amp;L</th><th>Actual P&amp;L</th><th>Details</th>
             </tr>
           </thead>
           <tbody>
@@ -369,6 +471,22 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
     <footer>Paper trading only · Public MISO &amp; Open-Meteo data · Automated via GitHub Actions &amp; GitHub Pages</footer>
   </div>
+  <script>
+    function toggleDetail(idx) {{
+      const row = document.getElementById('det-' + idx);
+      const lbl = document.getElementById('lbl-' + idx);
+      if (!row) return;
+      const open = row.classList.toggle('open');
+      if (lbl) lbl.textContent = open ? 'Hide trades ▴' : 'View trades ▾';
+    }}
+    window.addEventListener('load', function() {{
+      if (window.Plotly) {{
+        document.querySelectorAll('.plotly-graph-div').forEach(function(el) {{
+          Plotly.Plots.resize(el);
+        }});
+      }}
+    }});
+  </script>
 </body>
 </html>
 """
