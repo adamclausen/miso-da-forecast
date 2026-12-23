@@ -29,7 +29,7 @@ jobs:
         run: |
           python src/ingest_weather.py --mode live --forecast-days 3
           python src/ingest_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
-          python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)" --datasets da rt load_forecast
+          python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt load_forecast
 
       - name: Rebuild features, score settled forecasts, predict tomorrow & build dashboard
         run: |

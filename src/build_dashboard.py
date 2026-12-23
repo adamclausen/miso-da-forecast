@@ -249,11 +249,13 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     .card {{
       background: #1e293b; border: 1px solid #334155; border-radius: 10px;
       padding: 14px; margin-bottom: 16px;
+      min-width: 0; overflow: hidden;
     }}
+    .card .plotly-graph-div, .card .js-plotly-plot {{ width: 100% !important; }}
     .card h3 {{
       margin: 0 0 8px 0; font-size: 1rem; font-weight: 600; color: #f8fafc;
     }}
-    .grid2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }}
+    .grid2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; min-width: 0; }}
     footer {{ color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 20px; }}
   </style>
 </head>
