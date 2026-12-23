@@ -31,11 +31,12 @@ jobs:
           python src/ingest_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
           python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt load_forecast
 
-      - name: Rebuild features, score settled forecasts, predict tomorrow & build dashboard
+      - name: Rebuild features, score settled forecasts, predict tomorrow, update paper ledger & build dashboard
         run: |
           python src/features.py
           python src/score_daily.py
           python src/predict_daily.py --offline
+          python src/paper_trade_live.py
           python src/build_dashboard.py
 
       - name: Commit & push updated data and dashboard

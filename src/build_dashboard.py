@@ -61,6 +61,11 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     retrain_path = reports_dir / "retrain_history.json"
     rh = json.loads(retrain_path.read_text()) if retrain_path.exists() else []
 
+    ledger_sum_path = reports_dir / "live_paper_summary.json"
+    lps = json.loads(ledger_sum_path.read_text()) if ledger_sum_path.exists() else {}
+    ledger_csv_path = reports_dir / "live_paper_ledger.csv"
+    ledger_df = pd.read_csv(ledger_csv_path).tail(10) if ledger_csv_path.exists() else pd.DataFrame()
+
     latest_csv = _latest_forecast_csv(reports_dir)
     fc = pd.read_csv(latest_csv) if latest_csv else pd.DataFrame()
 
@@ -213,6 +218,28 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     drift_msg = lm.get("drift_message", "Live track record initializing.")
     banner_bg = "#7f1d1d" if drift else "#064e3b"
     banner_border = "#ef4444" if drift else "#10b981"
+    ledger_rows_html = ""
+    if ledger_df.empty:
+        ledger_rows_html = "<tr><td colspan='10'>No logged days yet.</td></tr>"
+    else:
+        row_parts: list[str] = []
+        for _, r in ledger_df.iloc[::-1].iterrows():
+            ab = r["actual_batt_pnl"]
+            hp = r["heuristic_pnl"]
+            op = r["oracle_pnl"]
+            cls = "pos" if pd.notna(ab) and ab >= 0 else ("neg" if pd.notna(ab) else "")
+            ab_str = f"${ab:,.0f}" if pd.notna(ab) else "—"
+            hp_str = f"${hp:,.0f}" if pd.notna(hp) else "—"
+            op_str = f"${op:,.0f}" if pd.notna(op) else "—"
+            row_parts.append(
+                f"<tr><td>{r['operating_date']}</td><td>{r['status']}</td>"
+                f"<td>{r['chg_he']}</td><td>{r['dis_he']}</td>"
+                f"<td>${r['exp_batt_pnl']:,.0f}</td><td class='{cls}'>{ab_str}</td>"
+                f"<td>{hp_str}</td><td>{op_str}</td>"
+                f"<td>{r['qband_inc_he']}</td><td>{r['qband_dec_he']}</td></tr>"
+            )
+        ledger_rows_html = "".join(row_parts)
+
     updated_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     last_retrain = rh[-1]["timestamp_utc"][:10] if rh else "Initial Phase 3 fit"
 
@@ -256,6 +283,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       margin: 0 0 8px 0; font-size: 1rem; font-weight: 600; color: #f8fafc;
     }}
     .grid2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; min-width: 0; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.85rem; }}
+    th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid #334155; }}
+    th {{ color: #94a3b8; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }}
+    .pos {{ color: #34d399; font-weight: 600; }}
+    .neg {{ color: #f87171; font-weight: 600; }}
+    .scroll-x {{ overflow-x: auto; }}
     footer {{ color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 20px; }}
   </style>
 </head>
@@ -310,6 +343,29 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     <div class="card">
       <h3>Virtual Battery Cumulative P&amp;L (100 MW / 400 MWh, 85% RTE, DA Settlement)</h3>
       {_fig_html(fig_batt)}
+    </div>
+    <div class="card">
+      <h3>Live Paper-Trade Ledger (Recent 10 Days — 100 MW / 400 MWh Battery &amp; 10 MW Virtual Spread)</h3>
+      <div class="meta" style="margin-bottom: 10px;">
+        Settled: {lps.get('settled_days', 0)} days · Pending: {lps.get('pending_days', 0)} ·
+        Live Battery P&amp;L: ${lps.get('total_battery_pnl', 0.0):,.0f} (vs. Heuristic ${lps.get('total_heuristic_pnl', 0.0):,.0f}) ·
+        Oracle Capture: {f"{lps['oracle_capture_pct']:.1f}%" if lps.get('oracle_capture_pct') is not None else "Pending"} ·
+        Q-Band Spread P&amp;L: ${lps.get('total_qband_pnl', 0.0):,.0f}
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Status</th><th>Chg HE</th><th>Dis HE</th>
+              <th>Exp Batt</th><th>Actual Batt</th><th>Heuristic</th><th>Oracle</th>
+              <th>INC HE (Q-Band)</th><th>DEC HE (Q-Band)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ledger_rows_html}
+          </tbody>
+        </table>
+      </div>
     </div>
     <footer>Paper trading only · Public MISO &amp; Open-Meteo data · Automated via GitHub Actions &amp; GitHub Pages</footer>
   </div>
