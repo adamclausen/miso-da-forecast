@@ -49,7 +49,7 @@ QUANTILES = (10, 50, 90)
 logger = logging.getLogger(__name__)
 
 
-def _load_models(models_dir: Path) -> tuple[list[str], dict, dict]:
+def _load_models(models_dir: Path) -> tuple[list[str], dict, dict, dict]:
     feat_cols = json.loads((models_dir / "feature_cols.json").read_text())
     direct_resid = {
         f"p{q}": joblib.load(models_dir / f"model_direct_resid_p{q}.joblib")
@@ -62,7 +62,15 @@ def _load_models(models_dir: Path) -> tuple[list[str], dict, dict]:
         }
         for comp in COMPONENTS
     }
-    return feat_cols, direct_resid, comp_resid
+    spread_models = {}
+    if (models_dir / "spread_p50.joblib").exists():
+        spread_models = {
+            "p10": joblib.load(models_dir / "spread_p10.joblib"),
+            "p50": joblib.load(models_dir / "spread_p50.joblib"),
+            "p90": joblib.load(models_dir / "spread_p90.joblib"),
+            "spike_clf": joblib.load(models_dir / "spread_spike_clf.joblib"),
+        }
+    return feat_cols, direct_resid, comp_resid, spread_models
 
 
 def _build_target_features(
@@ -175,7 +183,7 @@ def predict_day(
             check=False,
         )
 
-    feat_cols, direct_resid, comp_resid = _load_models(models_dir)
+    feat_cols, direct_resid, comp_resid, spread_models = _load_models(models_dir)
     df = _build_target_features(target_date)
     if len(df) != 24:
         raise RuntimeError(f"Expected 24 target hours for {target_date}, got {len(df)}")
@@ -204,6 +212,19 @@ def predict_day(
     d_raw = {f"p{q}": lmp_lag24 + direct_resid[f"p{q}"].predict(X) for q in QUANTILES}
     darr = np.sort(np.column_stack([d_raw["p10"], d_raw["p50"], d_raw["p90"]]), axis=1)
 
+    # v2 DA-RT Virtual Spread & Spike-Risk predictions
+    if spread_models:
+        s_raw = {ql: spread_models[ql].predict(X) for ql in ("p10", "p50", "p90")}
+        sarr = np.sort(np.column_stack([s_raw["p10"], s_raw["p50"], s_raw["p90"]]), axis=1)
+        spike_prob = spread_models["spike_clf"].predict_proba(X)[:, 1]
+    else:
+        sarr = np.full((24, 3), np.nan)
+        spike_prob = np.full(24, np.nan)
+
+    # Recommended virtual bid (INC Only + Spike Filter, 1 MW flat; primary v2 strategy)
+    bid_side = np.where((sarr[:, 1] > 2.0) & (spike_prob < 0.15), "INC", "SKIP")
+    bid_mw = np.where(bid_side == "INC", 1.0, 0.0)
+
     ct_dt = df["interval_start"].dt.tz_convert(CT_TZ)
     out = pd.DataFrame(
         {
@@ -224,6 +245,12 @@ def predict_day(
             "pred_mcc_p50": np.round(comp_p50_cols["da_congestion_p50"], 2),
             "pred_mlc_p50": np.round(comp_p50_cols["da_loss_p50"], 2),
             "da_lmp_lag_24h": np.round(lmp_lag24, 2),
+            "spread_p10": np.round(sarr[:, 0], 2),
+            "spread_p50": np.round(sarr[:, 1], 2),
+            "spread_p90": np.round(sarr[:, 2], 2),
+            "spike_prob": np.round(spike_prob, 4),
+            "bid_side": bid_side,
+            "bid_mw": bid_mw,
             "lf_lrz1_mtlf": df["lf_lrz1_mtlf"],
             "wind_corridor_speed100_mean": np.round(df["wind_corridor_speed100_mean"], 2),
         }
