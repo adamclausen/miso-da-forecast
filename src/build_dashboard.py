@@ -704,10 +704,54 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                     "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>Status</th><th>Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th></tr></thead>"
                     f"<tbody>{''.join(rows_p4)}</tbody></table></div>"
                 )
-        p4_card_html = (
+    # Build live 4-Hub Equal row for Live Model Race table
+    p4_race_row_html = ""
+    if p4_log_path.exists():
+        pl_r = pd.read_parquet(p4_log_path)
+        if not pl_r.empty:
+            pl_r["interval_start_utc"] = pd.to_datetime(pl_r["interval_start_utc"], utc=True)
+            hub_da_p = Path("data/raw/miso/research_hubs/da_hourly_lmp.parquet")
+            hub_rt_p = Path("data/raw/miso/research_hubs/rt_hourly_lmp.parquet")
+            if hub_da_p.exists() and hub_rt_p.exists():
+                hda = pd.read_parquet(hub_da_p)
+                hda["interval_start_utc"] = pd.to_datetime(hda["Interval Start"], utc=True)
+                hrt = pd.read_parquet(hub_rt_p)
+                hrt["interval_start_utc"] = pd.to_datetime(hrt["Interval Start"], utc=True)
+                pl_r = pl_r.merge(hda[["interval_start_utc", "Location", "LMP"]].rename(columns={"Location": "hub", "LMP": "ada"}).drop_duplicates(["interval_start_utc", "hub"], keep="last"), on=["interval_start_utc", "hub"], how="left")
+                pl_r = pl_r.merge(hrt[["interval_start_utc", "Location", "LMP"]].rename(columns={"Location": "hub", "LMP": "art"}).drop_duplicates(["interval_start_utc", "hub"], keep="last"), on=["interval_start_utc", "hub"], how="left")
+            else:
+                pl_r["ada"] = np.nan
+                pl_r["art"] = np.nan
+            pl_r["eq_mw"] = np.sign(pl_r["mw_rp"].to_numpy(dtype=float)) * pl_r["vol_mult"].to_numpy(dtype=float) * 0.25
+            latest_d_r = str(sorted(pl_r["operating_date"].unique())[-1])
+            lt_r = pl_r[pl_r["operating_date"] == latest_d_r]
+            exp_r = float(np.sum(lt_r["eq_mw"].to_numpy(dtype=float) * lt_r["p50"].to_numpy(dtype=float) - np.abs(lt_r["eq_mw"].to_numpy(dtype=float)) * lt_r["fee_mwh"].to_numpy(dtype=float)))
+            hrs_r = int(lt_r.loc[lt_r["eq_mw"] != 0, "est_he"].nunique())
+            s_dates_r = [d for d in sorted(pl_r["operating_date"].unique()) if pl_r.loc[pl_r["operating_date"] == d, ["ada", "art"]].notna().all().all()]
+            if s_dates_r:
+                sr = pl_r[pl_r["operating_date"].isin(s_dates_r)]
+                net_r = sr["eq_mw"].to_numpy(dtype=float) * (sr["ada"] - sr["art"]).to_numpy(dtype=float) - np.abs(sr["eq_mw"].to_numpy(dtype=float)) * sr["fee_mwh"].to_numpy(dtype=float)
+                p4_pnl_s = f"${net_r.sum():,.2f}"
+                act_mask = sr["eq_mw"].to_numpy(dtype=float) != 0
+                p4_wr_s = f"{(net_r[act_mask] > 0).mean()*100:.1f}%" if act_mask.any() else "—"
+            else:
+                p4_pnl_s = "Pending"
+                p4_wr_s = "—"
+            p4_race_row_html = (
+                "<tr>"
+                "<td><span class='pill' style='color:#38bdf8;'>4-Hub Equal (AD &middot; 4 Hubs)</span></td>"
+                f"<td>{len(s_dates_r)}</td>"
+                f"<td>{p4_pnl_s}</td>"
+                f"<td>{p4_wr_s}</td>"
+                f"<td>{hrs_r} / 24 hrs</td>"
+                f"<td>${exp_r:,.2f}</td>"
+                "</tr>"
+            )
+
+    p4_card_html = (
             "<div class='card'>"
             "<h3>Apples-to-Apples: MINN.HUB Only vs. 4-Hub Diversified (Ensemble AD · 1 MW Total, Dynamic Vol-Fee)</h3>"
-            "<div class='meta' style='margin-bottom:8px;'>Exact same Ensemble (AD &middot; Vol-Sized) model on every hub &middot; <b>4-Hub Equal</b> cuts MaxDD by 37% (&minus;$7,055 vs. &minus;$11,245) at matching Sharpe (1.43 vs. 1.41)</div>"
+            "<div class='meta' style='margin-bottom:8px;'>Exact same Ensemble (AD &middot; Vol-Sized) model on every hub &middot; <b>4-Hub Equal</b> cuts MaxDD by 37% (&minus;$7,055 vs. &minus;$11,245) at matching Sharpe (1.43 vs. 1.41). Scaled to the same &minus;$11,245 risk (<b>1.59 MW</b>), 4-Hub Equal yields <b>+$40,058</b> (+30% more than MINN.HUB alone).</div>"
             + _fig_html(fig_p4)
             + p4_live_html
             + "</div>"
@@ -1081,7 +1125,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
 
     <div class="card">
-      <h3>Live Model Race: Model A vs. Model D vs. Ensemble (AD)</h3>
+      <h3>Live Model Race: Baselines (A, D) vs. Ensemble (AD &middot; Vol) vs. 4-Hub Equal</h3>
       <div class="meta" style="margin-bottom: 10px;">
         Leader: <b>{chal.get('leader', 'Pending live settlement')}</b> · Latest day: {chal.get('latest_date', op_day_label)}
       </div>
@@ -1106,13 +1150,14 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
               <td>${chal.get('model_d', {}).get('exp_latest', 0.0):,.2f}</td>
             </tr>
             <tr>
-              <td><span class="pill pill-c">Ensemble (AD)</span></td>
+              <td><span class="pill pill-c">Ensemble (AD &middot; Vol-Sized)</span></td>
               <td>{chal.get('challenger', {}).get('settled_days', 0)}</td>
               <td>${chal.get('challenger', {}).get('net_pnl', 0.0):,.2f}</td>
               <td>{f"{chal['challenger']['win_rate']*100:.1f}%" if chal.get('challenger', {}).get('win_rate') is not None else "—"}</td>
               <td>{chal.get('challenger', {}).get('active_hrs_latest', 0)} / 24 hrs</td>
               <td>${chal.get('challenger', {}).get('exp_latest', 0.0):,.2f}</td>
             </tr>
+            {p4_race_row_html}
           </tbody>
         </table>
       </div>
