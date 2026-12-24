@@ -214,6 +214,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     lps = json.loads(lps_path.read_text()) if lps_path.exists() else {}
     chal_path = reports_dir / "challenger_summary.json"
     chal = json.loads(chal_path.read_text()) if chal_path.exists() else {}
+    news_path = reports_dir / "headlines.json"
+    news = json.loads(news_path.read_text()) if news_path.exists() else {"alerts": [], "headlines": []}
 
     latest_csv = _latest_forecast_csv(reports_dir)
     fc = pd.read_csv(latest_csv) if latest_csv else pd.DataFrame()
@@ -229,6 +231,22 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             inc_count = int((fc["bid_side"] == "INC").sum())
 
     ledger_rows_html = _build_ledger_rows(reports_dir)
+
+    # Build compact alerts & headlines HTML
+    alert_html = "".join(
+        f"<div style='padding:8px 12px; margin-bottom:8px; border-radius:6px; background:rgba(239,68,68,0.18); border:1px solid #ef4444; font-size:0.86rem;'>"
+        f"<b>[{a.get('severity','Alert')}] {a.get('event','')}</b> — {a.get('headline','')}</div>"
+        for a in news.get("alerts", [])
+    )
+    hl_html = "".join(
+        f"<li style='margin-bottom:6px; font-size:0.85rem; line-height:1.4;'>"
+        f"<span class='pill pill-a' style='margin-right:6px;'>{h.get('category','')}</span>"
+        f"<a href='{h.get('url','')}' target='_blank' rel='noopener' style='color:#e2e8f0; text-decoration:none;'>{h.get('title','')}</a>"
+        f" <span style='color:#64748b; font-size:0.78rem;'>({h.get('published','')})</span></li>"
+        for h in news.get("headlines", [])
+    )
+    if not hl_html:
+        hl_html = "<li style='color:#94a3b8; font-size:0.85rem;'>No recent headlines fetched yet.</li>"
 
     # Chart 1: Latest 24-hour forecast curve
     fig_fc = go.Figure()
@@ -517,6 +535,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       </div>
     </div>
 
+    <div class="card">
+      <h3>Active Alerts &amp; Market Headlines (Situational Check — Not Fed Into ML)</h3>
+      <div class="meta" style="margin-bottom: 10px;">Refreshed {news.get('fetched_at_utc', 'N/A')} · Regional (NWS / MN / MISO) + Natural Gas / LNG</div>
+      {alert_html}
+      <ul style="margin: 6px 0 0 0; padding-left: 18px; list-style: none;">{hl_html}</ul>
+    </div>
     <div class="card">
       <h3>MINN.HUB DA LMP 24-Hour Forecast — {op_day_label} (Green Shaded = Model A INC Hours)</h3>
       {_fig_html(fig_fc, include_plotlyjs="cdn")}

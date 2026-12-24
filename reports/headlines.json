@@ -1,0 +1,67 @@
+{
+  "fetched_at_utc": "2026-12-24 01:00 UTC",
+  "alerts": [
+    {
+      "severity": "Severe",
+      "event": "Winter Storm Warning",
+      "headline": "Winter Storm Warning issued December 23 at 11:55AM CST until December 24 at 9:00AM CST by NWS Twin Cities/Chanhassen MN",
+      "url": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ec8d8956aa8358f72594291d917d9ccae61ad850.005.1"
+    }
+  ],
+  "headlines": [
+    {
+      "category": "MN / Upper Midwest",
+      "title": "Trump keeps Minnesota coal plant open amid its clean energy transition - Canary Media",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPUDZwd3RSZmRvcWQxZWg4eEZHeHhkb0wtR0FyMGVhRUFibmpROTh2SV9VaEZFSDBhcUFWOTZZTV9iS2RRWUczeTBxTUhyUVNyZWMwOTBVcURFc3RmcFBWS2x0emJPZEZmY3YzMVVKVl9ldUw0Mm5fbW1qSF94ZDM5Vk5KUHFfM25BYlFOWlNWVUo?oc=5",
+      "published": "Mon, 21 Dec 2026 20:00"
+    },
+    {
+      "category": "MN / Upper Midwest",
+      "title": "Trump administration orders Xcel to keep coal plant open - Minnesota Reformer",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOQWlPaDVza0FlVDZHTjVBdFlXemxTQnhxSUpNN3ExZU9CalBnNGlMVDRDdGpzemc3X3B2T21QejQ2bXhCejRLSjZkNUJqRXRPSy1PMXRtY0JpT3gxZEYzNFdWZVlWclg5RHFGOU1yeTN0RnBtcVB1bFVwYjFGeWMwVVc5SWx1VDJKbnUzbHRpMlZieFZTZF9UdWhlR0xQYTQ?oc=5",
+      "published": "Mon, 21 Dec 2026 20:52"
+    },
+    {
+      "category": "MN / Upper Midwest",
+      "title": "Minnesota coal plant must stay open to meet electricity demand, U.S. Department of Energy says - kare11.com",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQanFNQXdMSjBZVXZYeWxEUnN3Zl9pcHlhdm43MUFidk9EcnlaenZPUDJETjlWQ2hDTVBUc3RjTTZZMThZeEViLVJQczdHUC1mX2owYWpGVWlGZ1V6TnRkSTQySmlBZmxnT2xkX3VKLXFTWTJCU0I3aVdnaUpKdC10a2FLenlod1JKMWJrS0hSeWRKQVRyd1pKNXBYR3VrMzFURDZDWDZrcjAzdmlpby1UeFVvYVJ2Y2NYYVRmeS1hcW4?oc=5",
+      "published": "Tue, 22 Dec 2026 00:39"
+    },
+    {
+      "category": "MISO Grid",
+      "title": "MISO Power Market Outlook 2026: What Replaces Coal? - BloombergNEF",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOVzRCaElWelY4dmxxZ05RcGY0dmh3V2ZVWGMwRC1GeFp5bnBRRzNJVUFueFRrZWp1dFBsRFdfNzFhTDZFbGVIeEhxNDFLWjFoNWx4Zm4wWFlzMGk5M1F6UjRxX2VxamJZZnVmdmdSWjhBSTVyOHFLOGZyYTgwZ1hjX0Z2V1lqYU9DdW9JcW12dHhPR0pTU0tTeHRVcw?oc=5",
+      "published": "Mon, 21 Dec 2026 08:00"
+    },
+    {
+      "category": "MISO Grid",
+      "title": "FERC Rejects Rehearing Requests on Complaints Against MISO PRA Fix - RTO Insider",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPWmNIcFdveXZsbVBWZlNQQW4wWXhtd19ueWJEbFBOVGtXRUVYWjM1VjQ4MlZ2Nk45ZXFranRiTlN1bFFHSlpYWlpzMGs0SjlwWFlGTmdaZDdvUmZ5MU1HSnBiMWxpRU9oRXcxVlpNdjV6TzdqYXN0R3FiQVN0SGJKN3AtWGxSSjRpRWVMYXRuZE5KS2U3?oc=5",
+      "published": "Sun, 20 Dec 2026 18:39"
+    },
+    {
+      "category": "MISO Grid",
+      "title": "FERC Backs $21.8B MISO Grid Project Plan - Law360",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQNXd0TWpzQnFFZUN3TmF4d1BrYTdQcjRCMjdCMTVERUMwdENfTTFmN3hERXB4YlVxS2RHaFpJLUE2SXZhT0xRWkR4bEotUFpEYmk3X2dSRlpNUUVZVWgwTXJvNVRIaEJVbGdudXNaNEtCUHRpU2hMUTdMdFJpVk9YdGEyaTFqZ9IBVkFVX3lxTE5VUDAtMlM3TnlyR3lOdmh2eXAxcThjeVR6TDhYb0x3UGluVWRrTC03dHpscnloXzNMU244T1pTOFMzRm4wVUlISnFDN01ZMHl2X2dYaUpR?oc=5",
+      "published": "Sat, 19 Dec 2026 02:59"
+    },
+    {
+      "category": "Gas / LNG / Macro",
+      "title": "Natural Gas Storage Surplus Widens Despite Season\u2019s First Triple-Digit Pull - Natural Gas Intelligence",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNV2lzSW9GUVRMV2kyWVNlYUZYNldsZTFUWFNhV3h0MzZDdE1KaTVwTl9EdU1ZUXRPX0xuMWFNd2UtUEtkQkd6YzB1MU9wQlVXeTJTNFF1d0hKbnNxUFNLZnc4U04wS0JPZDE3LXo0VFVlVll3ek84YkJBRm1CbDlSSEJrcXVpRVZMQThaT1NVQlBjekxvaXRDSnMtWjJTRnlZYmFUd2pKQ1BWVU0x?oc=5",
+      "published": "Wed, 23 Dec 2026 17:52"
+    },
+    {
+      "category": "Gas / LNG / Macro",
+      "title": "US Natural Gas Falls on Warmer Outlook, Growing Storage Surplus - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPdkwwbHRfd1d6NDM3UmZQOEt5Tm5JYVVlNmg1TXFRX2NaOG9OTlR6YlQ3cHNKSnFkbkZMVzA2SWFtZ0hmaWxGcjFwMFhVZGpBdzY3T2ZBb2NjU2NEQnVwTy1oSVZ0RkFnR2FmTFR4Tlh5cmxSQjFwcGZCLVE2QW9JVGtmSzlqSFZyRjljbmMwT0I4N29YLU5KQQ?oc=5",
+      "published": "Wed, 23 Dec 2026 22:10"
+    },
+    {
+      "category": "Gas / LNG / Macro",
+      "title": "Natural gas storage dips below forecast, signals rising demand - Investing.com",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNcU1maFQ1ckpmNktXVEwzc2c2UFpDQ3EtZnMyTVVuWEtCdG80QTVURXl4LWFldUU4RS1MaDBPODZGQUpTVnpHUFdZS1hxdXRycktjWTNCMjJrblhNaWRpRTRaV3VmNTNhV1pqbV9wamd4WkRGWlZmY25LQzBlZlVJUzl0Ums0bUdkNkctODhWZ242c2w5WHFBOTRHdjViQVpqSVNHMFBZcElEREloSmZHU3BCYnhrQlFGc1pKa09fUXh4M3c?oc=5",
+      "published": "Wed, 23 Dec 2026 17:06"
+    }
+  ]
+}

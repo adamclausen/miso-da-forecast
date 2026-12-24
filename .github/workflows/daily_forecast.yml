@@ -31,6 +31,7 @@ jobs:
           python src/ingest_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
           python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt load_forecast
           python src/ingest_extras.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --skip-existing
+          python src/ingest_news.py
 
       - name: Rebuild features, score settled forecasts, predict tomorrow, run shadow challenger, update paper ledger & build dashboard
         run: |
