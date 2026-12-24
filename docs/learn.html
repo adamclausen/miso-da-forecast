@@ -92,12 +92,46 @@
     </div>
 
     <div class="intro">
-      <b>How to use this page:</b> While our live models sit frozen for 30–60 pre-cutoff days, work through one module at a time.
-      Every concept connects <b>what happened in our actual MISO results</b> to the universal math used on natural gas, crude oil, and systematic trading desks.
+      <b>How to use this page:</b> Start with the <b>Two-Track Fundamentals</b> right below—Power is quick physical intuition, while Quant/Math is meant to be learned slowly, one concept at a time. Every metric transfers directly to Natural Gas, Crude Oil, and other commodities.
     </div>
 
-    <!-- MODULE 1 -->
+    <!-- TWO-TRACK FUNDAMENTALS -->
     <details class="mod" open>
+      <summary>
+        <span>Start Here · Key Metrics &amp; Two-Track Fundamentals</span>
+        <span class="tag">ROADMAP</span>
+      </summary>
+      <div class="mod-body">
+        <h4>Track A · Power Fundamentals (Fast — Physical Intuition)</h4>
+        <table>
+          <thead><tr><th>Key Metric</th><th>Plain-English Meaning</th><th>Why It Moves Prices</th></tr></thead>
+          <tbody>
+            <tr><td><b>Load (MW)</b></td><td>How much electricity homes &amp; factories need right now.</td><td>Higher load forces pricier gas plants online.</td></tr>
+            <tr><td><b>Wind / Solar (MW)</b></td><td>Free, zero-fuel power hitting the grid.</td><td>High wind crashes MN prices (sometimes negative).</td></tr>
+            <tr><td><b>Outages (MW)</b></td><td>Power plants offline for maintenance or sudden trips.</td><td>Less supply = bigger spike risk during tight hours.</td></tr>
+            <tr><td><b>LMP (<code>MEC + MCC + MLC</code>)</b></td><td>Energy + Congestion + Losses at a specific location.</td><td>Congestion (<code>MCC</code>) splits MN from IL/IN prices.</td></tr>
+            <tr><td><b>DA &minus; RT Spread</b></td><td>Morning locked price minus next-day actual price.</td><td>Positive = utilities overpaid for DA insurance (our <code>INC</code> edge).</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Track B · Quant &amp; Math Fundamentals (Gradual — Learn Step by Step)</h4>
+        <table>
+          <thead><tr><th>Step</th><th>Concept</th><th>Plain-English Meaning</th><th>In Our MISO Desk</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">1</td><td><b>Mean vs. Median (<code>p50</code>)</b></td><td>Average gets dragged by rare crashes; median is the true middle day.</td><td>We predict <code>p50</code> so one spike doesn't warp normal trades.</td></tr>
+            <tr><td class="mono">2</td><td><b>Probability &amp; Expected Value</b></td><td><code>(Win% &times; Avg Win) &minus; (Loss% &times; Avg Loss)</code>. High win% can still lose if one loss is huge.</td><td><code>INC</code> wins ~65% calmly, but one spike erases weeks.</td></tr>
+            <tr><td class="mono">3</td><td><b>Standard Deviation (<code>&sigma;</code>)</b></td><td>How wildly prices swing around normal—our simplest measure of uncertainty.</td><td><code>D&minus;2</code> spread std sets both dynamic fees and position size.</td></tr>
+            <tr><td class="mono">4</td><td><b>Correlation &amp; Regression</b></td><td>Whether two things move together (<code>&minus;1</code> to <code>+1</code>) and predicting one number from others.</td><td>Used to screen weather, load, and cross-hub signals.</td></tr>
+            <tr><td class="mono">5</td><td><b>Classification &amp; ROC AUC</b></td><td>Ranking yes/no rare events (<code>0.50</code> = random guess, <code>1.00</code> = perfect).</td><td>Our spike detector ranks <code>|DA&minus;RT| &gt; $100</code> at <code>0.835</code> AUC.</td></tr>
+            <tr><td class="mono">6</td><td><b>Sharpe &amp; Calmar Ratios</b></td><td>Profit per unit of daily volatility (<code>Sharpe</code>) or worst pain (<code>Calmar</code>).</td><td>Champion: <code>1.94</code> Sharpe, <code>5.41</code> Calmar, <code>&minus;$8,217</code> MaxDD.</td></tr>
+            <tr><td class="mono">7</td><td><b>Overfitting &amp; Selection Bias</b></td><td>A model memorizing past luck instead of repeatable market behavior.</td><td>Why Jan 2026 made up 72–88% of P&amp;L and why we now wait 30–60 live days.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <!-- MODULE 1 -->
+    <details class="mod">
       <summary>
         <span>Module 1 · Energy &amp; Power Market Physics (Why Prices Behave This Way)</span>
         <span class="tag">START HERE</span>
