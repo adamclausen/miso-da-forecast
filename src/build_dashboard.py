@@ -86,6 +86,22 @@ def _bid_reason(
     return f"{core}. {ctx}." if ctx else core
 
 
+def _format_ct_window(ct_raw: str, he: int) -> str:
+    """Format e.g. '2026-12-24 16:00 CST' into '4:00–5:00 PM CT'."""
+    try:
+        tz_lbl = "CDT" if "CDT" in ct_raw else "CST"
+        hh_mm = ct_raw.replace(" CST", "").replace(" CDT", "")[-5:]
+        h = int(hh_mm.split(":")[0])
+        h_end = (h + 1) % 24
+        def _fmt(hr: int) -> str:
+            ampm = "AM" if hr < 12 else "PM"
+            hr12 = 12 if hr % 12 == 0 else hr % 12
+            return f"{hr12}:00 {ampm}"
+        return f"<b>{_fmt(h).replace(' AM','').replace(' PM','')}–{_fmt(h_end)} {tz_lbl}</b><br><span style='color:#64748b; font-size:0.75rem;'>HE {he} EST</span>"
+    except Exception:
+        return f"HE {he} EST"
+
+
 def _build_ledger_rows(reports_dir: Path) -> str:
     chal_log_path = reports_dir / "challenger_log.parquet"
     da_path = Path("data/raw/miso/da_hourly_lmp.parquet")
@@ -144,7 +160,7 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                     continue
                 he = int(hr["est_he"])
                 ct_raw = str(hr.get("interval_start_ct", ""))
-                ct_lbl = ct_raw.replace(" CST", "").replace(" CDT", "")[-5:] if ct_raw else ""
+                time_html = _format_ct_window(ct_raw, he)
                 sp50 = float(hr[sp_c])
                 rk = float(hr[risk_c])
                 reason = _bid_reason(
@@ -168,11 +184,11 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                     pnl_s = "Pending"
                 detail_trs.append(
                     f"<tr>"
-                    f"<td>HE {he} ({ct_lbl} CT)</td>"
-                    f"<td><span class='tag-buy'>INC</span> {mw_v:.0f} MW</td>"
+                    f"<td style='white-space:nowrap;'>{time_html}</td>"
+                    f"<td style='white-space:nowrap;'><span class='tag-buy'>Sell DA (INC)</span><br><span style='color:#94a3b8; font-size:0.76rem;'>{mw_v:.0f} MWh @ MINN.HUB</span></td>"
                     f"<td>${sp50:.2f}</td>"
                     f"<td>{rk*100:.1f}%</td>"
-                    f"<td>{da_s} / {rt_s}</td>"
+                    f"<td style='white-space:nowrap;'>{da_s} / {rt_s}</td>"
                     f"<td>{pnl_s}</td>"
                     f"<td style='color:#cbd5e1;'>{reason}</td>"
                     f"</tr>"
@@ -180,7 +196,7 @@ def _build_ledger_rows(reports_dir: Path) -> str:
 
             detail_table = (
                 "<table style='margin-top:8px;'>"
-                "<thead><tr><th>Hour</th><th>Bid</th><th>Spread</th><th>Risk</th><th>DA / RT</th><th>Net P&amp;L</th><th>Why This Bid Was Made</th></tr></thead>"
+                "<thead><tr><th>Delivery Window</th><th>Position</th><th>Est. Spread</th><th>Spike Risk</th><th>DA / RT</th><th>Net P&amp;L</th><th>Why This Bid Was Made</th></tr></thead>"
                 f"<tbody>{''.join(detail_trs) or '<tr><td colspan=\"7\">No bids placed (skipped all 24 hours).</td></tr>'}</tbody></table>"
             )
             parts.append(
@@ -194,7 +210,10 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                 f"<td><span class='btn-link' id='lbl-{idx}'>View bids ▾</span></td>"
                 f"</tr>"
                 f"<tr class='detail-row' id='det-{idx}'><td colspan='7'><div class='detail-box'>"
-                f"<div style='font-size:0.84rem; color:#cbd5e1;'><b>{m_label} — {op_d}</b> ($0.50/MWh fee included)</div>"
+                f"<div style='font-size:0.84rem; color:#e2e8f0; margin-bottom:4px;'><b>{m_label} — {op_d} · MISO Minnesota Hub (MINN.HUB)</b></div>"
+                f"<div style='font-size:0.78rem; color:#94a3b8; margin-bottom:6px;'>"
+                f"<b>How INC works:</b> Financially <b>sells 1 MWh</b> in the Day-Ahead market and <b>automatically settles</b> against the Real-Time price for that hour (profits when DA &gt; RT; no physical delivery · $0.50/MWh fee)."
+                f"</div>"
                 f"{detail_table}</div></td></tr>"
             )
             idx += 1
@@ -432,7 +451,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MISO MINN.HUB — Virtual DA Trading Dashboard</title>
+  <title>Minnesota Wholesale Power — Day-Ahead Virtual Trading</title>
   <style>
     body {{ margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
     .wrap {{ max-width: 1180px; margin: 0 auto; }}
@@ -476,7 +495,10 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
 <body>
   <div class="wrap">
     <header>
-      <h1>MISO MINN.HUB — Pure Financial DA Virtual Trading</h1>
+      <div>
+        <h1>Minnesota Wholesale Power — Day-Ahead Virtual Trading</h1>
+        <div class="meta" style="margin-top: 3px;">MISO Minnesota Hub (MINN.HUB) · Twin Cities &amp; Upper Midwest · Financial Paper Desk</div>
+      </div>
       <div class="meta">Updated {updated_utc} · Last model check: {last_retrain}</div>
     </header>
     <div class="banner">{drift_msg}</div>
