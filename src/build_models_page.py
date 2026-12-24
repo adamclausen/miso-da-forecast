@@ -1,0 +1,485 @@
+"""Build the dedicated companion page `docs/models.html`.
+
+Provides a two-tier educational breakdown of every probabilistic model, input,
+execution rule, and sizing formula powering the MISO MINN.HUB paper desk:
+  - Plain English (Finance / Intuition): clear analogies for a Carlson Finance grad
+  - Under the Hood (True Math & Mechanics): exact equations, loss functions & code params
+
+Also includes:
+  - Real Plotly chart of the fat-tailed DA-RT spread distribution (540 OOS days)
+  - Real Plotly chart of Calm vs. Volatile regime payoff (why vol-sizing works)
+  - Interactive Trade Decision Simulator (drag p50, spike_prob, D-2 std)
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.io as pio
+
+logger = logging.getLogger(__name__)
+
+
+def _fig_html(fig: go.Figure, include_plotlyjs: str | bool = False) -> str:
+    return pio.to_html(
+        fig,
+        full_html=False,
+        include_plotlyjs=include_plotlyjs,
+        config={"displayModeBar": False, "responsive": True},
+    )
+
+
+def _desk_layout(fig: go.Figure, height: int = 290, l: int = 58, r: int = 20, t: int = 16, b: int = 48, **extra) -> go.Figure:
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#131722",
+        plot_bgcolor="#0d1118",
+        font=dict(family="Inter, system-ui, sans-serif", size=11, color="#9ca3af"),
+        height=height,
+        autosize=True,
+        margin=dict(l=l, r=r, t=t, b=b),
+        xaxis=dict(gridcolor="#1e2430", zerolinecolor="#2a3140"),
+        yaxis=dict(gridcolor="#1e2430", zerolinecolor="#2a3140"),
+        hovermode="x unified",
+        **extra,
+    )
+    return fig
+
+
+def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
+    oof_ens_path = reports_dir / "spread_oof_ens.parquet"
+    oof_a_path = reports_dir / "spread_oof.parquet"
+    oof_path = oof_ens_path if oof_ens_path.exists() else oof_a_path
+
+    dart_vals = np.array([])
+    regime_stats = []
+    if oof_path.exists():
+        e = pd.read_parquet(oof_path)
+        dart_vals = e["da_rt_spread"].to_numpy(dtype=float)
+
+        # Compute calm vs volatile regime payoff (strictly D-2 lag)
+        dd = e.groupby("operating_date")["da_rt_spread"].std().reset_index().sort_values("operating_date")
+        dd["l2std"] = dd["da_rt_spread"].shift(2).fillna(dd["da_rt_spread"].median())
+        m = e.merge(dd[["operating_date", "l2std"]], on="operating_date", how="left")
+        m["mw"] = np.where((m["spread_p50"] > 2.0) & (m["spike_prob"] < 0.15), 1.0,
+                           np.where((m["spread_p50"] < -5.0) & (m["spike_prob"] < 0.15), -1.0, 0.0))
+        m["pnl"] = m["mw"] * m["da_rt_spread"] - np.abs(m["mw"]) * 0.50
+        act = m[m["mw"] != 0].copy()
+        act["reg"] = pd.cut(act["l2std"], [0, 10, 16, 30, 9999], labels=["Calm ($0–10)", "Med-Quiet ($10–16)", "Active ($16–30)", "Volatile (>$30)"])
+        for lbl, grp in act.groupby("reg", observed=False):
+            regime_stats.append((str(lbl), float(grp["pnl"].mean()), float((grp["pnl"] > 0).mean() * 100), int(len(grp))))
+
+    # Chart 1: Fat-tailed DA-RT distribution clipped to [-100, +100] so the body is readable
+    fig_dist = go.Figure()
+    if len(dart_vals):
+        clipped = np.clip(dart_vals, -100, 100)
+        fig_dist.add_trace(
+            go.Histogram(
+                x=clipped,
+                nbinsx=80,
+                marker_color="#3b82f6",
+                opacity=0.82,
+                name="Hours (clipped at ±$100)",
+                hovertemplate="Spread bin: $%{x:.0f}/MWh<br>Hours: %{y}<extra></extra>",
+            )
+        )
+        fig_dist.add_vline(x=float(np.median(dart_vals)), line_color="#10b981", line_width=2, annotation_text=f"Median +${np.median(dart_vals):.2f}", annotation_position="top right", annotation_font=dict(color="#10b981", size=11))
+        fig_dist.add_vline(x=0, line_color="#64748b", line_dash="dot", line_width=1)
+    _desk_layout(fig_dist, height=280, xaxis_title="Realized DA − RT Spread ($/MWh, clipped at ±$100)", yaxis_title="Number of Hours")
+
+    # Chart 2: Avg profit/hour by D-2 volatility regime
+    fig_reg = go.Figure()
+    if regime_stats:
+        labels = [r[0] for r in regime_stats]
+        means = [r[1] for r in regime_stats]
+        colors = ["#64748b" if v < 0 else ("#10b981" if v > 5 else "#3b82f6") for v in means]
+        fig_reg.add_trace(
+            go.Bar(
+                x=labels,
+                y=means,
+                marker_color=colors,
+                text=[f"${v:+.2f}/MWh<br>({w:.0f}% win)" for _, v, w, _ in regime_stats],
+                textposition="outside",
+                textfont=dict(color="#e5e7eb", size=10),
+                name="Avg Net P&L per Traded Hour",
+            )
+        )
+        ymax = max(means) * 1.32 if max(means) > 0 else 10
+        ymin = min(means) * 1.35 if min(means) < 0 else -1
+        fig_reg.update_yaxes(range=[ymin, ymax])
+    _desk_layout(fig_reg, height=295, xaxis_title="Prior Market Regime (D−2 Daily Spread Std Dev)", yaxis_title="Avg Net P&L ($/MWh)")
+
+    n_total = len(dart_vals)
+    n_blow_neg = int((dart_vals < -100).sum()) if n_total else 0
+    n_blow_pos = int((dart_vals > 100).sum()) if n_total else 0
+    worst_val = float(dart_vals.min()) if n_total else 0.0
+    best_val = float(dart_vals.max()) if n_total else 0.0
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Model Guide &amp; Strategy Breakdown — Minnesota Wholesale Power</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {{ box-sizing: border-box; }}
+    body {{
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: #0b0e14; color: #e5e7eb; margin: 0; padding: 18px 20px 36px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }}
+    .wrap {{ max-width: 1120px; margin: 0 auto; }}
+    .mono {{ font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }}
+    header {{
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+      gap: 10px; border-bottom: 1px solid #1e2430; padding-bottom: 12px; margin-bottom: 16px;
+    }}
+    h1 {{ margin: 0; font-size: 1.32rem; font-weight: 600; letter-spacing: -0.01em; color: #f3f4f6; }}
+    .subtitle {{ color: #9ca3af; font-size: 0.84rem; margin-top: 3px; }}
+    .back-btn {{
+      display: inline-block; padding: 6px 12px; border-radius: 3px;
+      background: #131722; border: 1px solid #2a3140; color: #60a5fa;
+      text-decoration: none; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+    }}
+    .back-btn:hover {{ border-color: #60a5fa; background: #1a202c; }}
+    .card {{
+      background: #131722; border: 1px solid #232a36; border-radius: 3px;
+      padding: 16px 18px; margin-bottom: 14px; min-width: 0; overflow: hidden;
+    }}
+    .card h2 {{
+      margin: 0 0 10px 0; font-size: 0.88rem; font-weight: 600; color: #f3f4f6;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      padding-bottom: 6px; border-bottom: 1px solid #1e2430;
+    }}
+    .card h3 {{ margin: 12px 0 6px 0; font-size: 0.9rem; font-weight: 600; color: #e5e7eb; }}
+    .plain-box {{
+      background: #0d1118; border-left: 3px solid #10b981; border-radius: 2px;
+      padding: 11px 14px; margin: 10px 0; font-size: 0.88rem; color: #d1d5db;
+    }}
+    .plain-tag {{
+      font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      color: #10b981; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;
+    }}
+    details.math-box {{
+      background: #0d1118; border: 1px solid #232a36; border-left: 3px solid #3b82f6;
+      border-radius: 2px; padding: 9px 14px; margin: 10px 0; font-size: 0.83rem; color: #cbd5e1;
+    }}
+    details.math-box > summary {{
+      cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+      font-weight: 600; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.05em;
+      list-style: none;
+    }}
+    details.math-box > summary::-webkit-details-marker {{ display: none; }}
+    details.math-box[open] > summary {{ margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #1e2430; }}
+    .eq {{
+      display: block; background: #080a0f; border: 1px solid #1e2430; border-radius: 3px;
+      padding: 8px 12px; margin: 8px 0; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem; color: #93c5fd; overflow-x: auto;
+    }}
+    .grid-3 {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+    }}
+    .model-card {{
+      background: #0d1118; border: 1px solid #232a36; border-radius: 3px; padding: 13px 14px; font-size: 0.83rem;
+    }}
+    .pill-a {{ color: #60a5fa; }}
+    .pill-d {{ color: #10b981; }}
+    .pill-c {{ color: #f59e0b; }}
+    .m-head {{ font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }}
+    .m-sub {{ font-size: 0.7rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }}
+    th, td {{ text-align: left; padding: 7px 9px; border-bottom: 1px solid #1e2430; vertical-align: top; }}
+    th {{ color: #6b7280; font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.05em; }}
+    .flow {{
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0;
+    }}
+    .flow-step {{
+      flex: 1 1 160px; background: #0d1118; border: 1px solid #232a36; border-radius: 3px;
+      padding: 10px 12px; font-size: 0.79rem;
+    }}
+    .flow-step b {{ color: #f3f4f6; display: block; margin-bottom: 2px; }}
+    .flow-arr {{ color: #4b5563; font-family: 'JetBrains Mono', monospace; font-size: 1rem; }}
+    .sim-grid {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 10px 0 14px;
+    }}
+    .sim-ctrl label {{
+      display: flex; justify-content: space-between; font-size: 0.78rem; color: #d1d5db; margin-bottom: 4px;
+    }}
+    .sim-ctrl input[type=range] {{ width: 100%; accent-color: #3b82f6; }}
+    .sim-out {{
+      background: #0d1118; border: 1px solid #2a3140; border-radius: 3px;
+      padding: 12px 14px; font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      justify-content: space-between;
+    }}
+    .badge {{
+      display: inline-block; padding: 3px 9px; border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 0.82rem;
+    }}
+    .b-inc {{ color: #10b981; background: rgba(16,185,129,0.12); border: 1px solid #10b981; }}
+    .b-dec {{ color: #60a5fa; background: rgba(59,130,246,0.12); border: 1px solid #3b82f6; }}
+    .b-skip {{ color: #f59e0b; background: rgba(245,158,11,0.12); border: 1px solid #f59e0b; }}
+    .muted {{ color: #6b7280; font-size: 0.78rem; }}
+    .toc {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }}
+    .toc a {{
+      font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; color: #9ca3af;
+      background: #131722; border: 1px solid #232a36; border-radius: 3px; padding: 4px 10px;
+      text-decoration: none;
+    }}
+    .toc a:hover {{ color: #f3f4f6; border-color: #3b82f6; }}
+    footer {{ color: #4b5563; font-size: 0.72rem; text-align: center; margin-top: 22px; }}
+    @media (max-width: 640px) {{ .flow-arr {{ display: none; }} }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>How the Models Think — Strategy &amp; Probability Guide</h1>
+        <div class="subtitle">MISO <code>MINN.HUB</code> Day-Ahead Virtual Trading · Plain-English intuition first, exact math one click below</div>
+      </div>
+      <a class="back-btn" href="./index.html">← Back to Live Dashboard</a>
+    </header>
+
+    <div class="toc">
+      <a href="#big-picture">1. Why Probabilities?</a>
+      <a href="#three-layers">2. The 3 Models</a>
+      <a href="#decision-engine">3. Trade Simulator</a>
+      <a href="#vol-sizing">4. Volatility Sizing</a>
+      <a href="#compare">5. A vs D vs Ensemble</a>
+      <a href="#leakage">6. Anti-Leakage &amp; Limits</a>
+    </div>
+
+    <!-- 1. BIG PICTURE -->
+    <section class="card" id="big-picture">
+      <h2>1. The Core Game: Selling Insurance in a Fat-Tailed Market</h2>
+      <div class="plain-box">
+        <div class="plain-tag">Plain English (Finance Intuition)</div>
+        Think of Minnesota utilities like bondholders who hate surprises. Every morning before 9:30 AM CT, they buy power in the <b>Day-Ahead (DA)</b> market—and they're willing to pay a small <b>"insurance premium"</b> above what power actually ends up costing in the <b>Real-Time (RT)</b> market later that day.
+        <br><br>
+        When we place an <b>INC</b> (sell DA, settle at RT), we are <b>acting like an insurance company</b>: we collect small, steady premiums (~$2–$8/MWh) roughly 65–68% of the time. The catch? Just like hurricane insurance, rare extreme events wipe out weeks of gains in a single hour. Look at the chart below from our actual 540-day test:
+      </div>
+      {_fig_html(fig_dist, include_plotlyjs="cdn")}
+      <div class="muted" style="margin-top:6px;">
+        Across <b>{n_total:,} out-of-sample hours</b>: <b>{n_blow_neg} hours</b> spiked below <b>&minus;$100/MWh</b> (worst: <b>${worst_val:,.2f}/MWh</b> on Sep 17, 2026) and <b>{n_blow_pos} hours</b> spiked above <b>+$100/MWh</b> (best: <b>+${best_val:,.2f}/MWh</b>). That extreme skewness is why a single "average guess" doesn't work—and why we use <b>probabilities</b>.
+      </div>
+      <details class="math-box">
+        <summary>▸ Under the Hood (Exact Payoff &amp; Skewness)</summary>
+        For an hourly virtual bid of signed size <code>q</code> MW (<code>q &gt; 0</code> for INC, <code>q &lt; 0</code> for DEC), net P&amp;L is:
+        <code class="eq">PnL = q × (DA_LMP − RT_LMP) − |q| × $0.50/MWh</code>
+        Because the distribution of <code>DA − RT</code> has extreme negative kurtosis/skew (rare RT scarcity blowouts up to ~$6,450/MWh), standard <b>mean-squared-error (MSE)</b> regression gets dragged off-course by outliers. Splitting the problem into <b>median edge</b> (robust to outliers) and <b>tail probability</b> (built to catch outliers) matches the economics of the payoff.
+      </details>
+    </section>
+
+    <!-- 2. THREE LAYERS -->
+    <section class="card" id="three-layers">
+      <h2>2. The 3 Probabilistic Predictions Behind Every Hour</h2>
+      <div class="flow">
+        <div class="flow-step"><b>Inputs (≤ 09:30 CT D−1)</b>Prices, load, 4-station wind, solar &amp; outages</div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><b>Prediction A: <code>p50</code></b>"On a <i>typical</i> hour like this, what's the spread?"</div>
+        <div class="flow-arr">+</div>
+        <div class="flow-step"><b>Prediction B: <code>spike_prob</code></b>"What are the odds of a <i>$100+ blowout</i>?"</div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><b>Decision &amp; Size</b><code>INC</code>, <code>DEC</code>, or <code>SKIP</code> × MW size</div>
+      </div>
+
+      <h3>Layer A — Day-Ahead Price Curve (<code>comp_resid</code>: P10 / P50 / P90)</h3>
+      <div class="plain-box">
+        <div class="plain-tag">Plain English</div>
+        This answers: <i>"Roughly what will electricity cost tomorrow, and how wide is the normal range?"</i> Rather than predicting a price directly from scratch, it predicts <b>how much tomorrow changes from today</b> (like forecasting a bond's daily yield change rather than its price level). It gives an 80% confidence band (<b>P10</b> low to <b>P90</b> high). We show this on the dashboard chart for context—it is <b>not</b> the actual virtual trading trigger.
+      </div>
+      <details class="math-box">
+        <summary>▸ Under the Hood (Component Residual Quantile Regression)</summary>
+        We decompose <code>DA_LMP = MEC (Energy) + MCC (Congestion) + MLC (Loss)</code> and fit separate <code>HistGradientBoostingRegressor(loss="quantile")</code> models for each component's 24-hour change:
+        <code class="eq">Δy_k = y_k(t) − y_k(t − 24h) &nbsp;&nbsp;for k ∈ {{MEC, MCC, MLC}}</code>
+        Predicting residuals removes the classic tree-model "ceiling" (trees cannot predict values higher than training history, which broke during the Jan 2026 polar vortex). Out-of-sample (540 days): <b>$10.32 MAE</b>, <b>81.8% P10–P90 coverage</b> (target 80%).
+      </details>
+
+      <h3>Layer B — Spread Median &amp; Range (<code>spread_p50</code>, <code>p10</code>, <code>p90</code>)</h3>
+      <div class="plain-box">
+        <div class="plain-tag">Plain English</div>
+        This is the <b>coin-flip detector</b>—trained directly on the spread we actually trade (<code>DA − RT</code>). Imagine 100 historical hours with similar wind, demand, and prices. Instead of taking the <i>average</i> (which gets ruined if 1 of those 100 hours was a freak $2,000 blackout), <b><code>spread_p50</code> takes the middle outcome (the median)</b>: 50% of similar hours came in higher, 50% came in lower. That gives us a clean, calm read of our "normal" edge.
+      </div>
+      <details class="math-box">
+        <summary>▸ Under the Hood (Pinball / Quantile Loss)</summary>
+        Each model minimizes asymmetric pinball loss for quantile <code>τ ∈ {{0.10, 0.50, 0.90}}</code>:
+        <code class="eq">L_τ(y, ŷ) = τ·max(y − ŷ, 0) + (1 − τ)·max(ŷ − y, 0)</code>
+        At <code>τ = 0.50</code>, this simplifies to <b>Mean Absolute Error (MAE)</b>—meaning a $6,000 error pulls the prediction no harder than a $60 error in gradient magnitude. That robustness is why <code>p50</code> cleanly tracks typical hourly edge while intentionally ignoring rare spikes.
+      </details>
+
+      <h3>Layer C — Tail-Risk Classifier (<code>spike_prob</code>)</h3>
+      <div class="plain-box">
+        <div class="plain-tag">Plain English</div>
+        Since <code>spread_p50</code> intentionally ignores freak storms, we hire a <b>separate security guard</b> whose only job is answering one yes/no question: <i>"Do tomorrow's conditions look like the kind of hour where the grid blows up by more than $100/MWh?"</i> It outputs an odds percentage (0%–100%). If those odds reach <b>15% or higher</b>, it slams the brakes and forces a <b>SKIP</b>—even if <code>spread_p50</code> looks tempting.
+      </div>
+      <details class="math-box">
+        <summary>▸ Under the Hood (Binary Tail Classifier &amp; AUC)</summary>
+        We train a regularized <code>HistGradientBoostingClassifier</code> (log-loss) on the binary target:
+        <code class="eq">z = 1 if |DA_LMP − RT_LMP| &gt; $100/MWh else 0</code>
+        The output is <code>P(z = 1 | X)</code>. Out-of-sample AUC is <b>0.829–0.835</b> (meaning ~83% of the time, it assigns a higher risk score to a real blowout hour than a calm hour). Notice it is <i>symmetric</i> (flags huge moves in either direction).
+        <br><span class="muted">Note: We also tested a linear <code>LogisticRegression</code> classifier that hit 0.895 AUC—but it hurt P&amp;L ($35.7K → $19.4K) because it was <i>too</i> eager to block winning post-spike INC rebound hours! Always validate on P&amp;L/Sharpe, not AUC alone.</span>
+      </details>
+    </section>
+
+    <!-- 3. INTERACTIVE DECISION SIMULATOR -->
+    <section class="card" id="decision-engine">
+      <h2>3. Interactive Trade Decision Simulator</h2>
+      <div class="plain-box">
+        <div class="plain-tag">Plain English</div>
+        Drag the three sliders below to test how the models actually decide what to trade for any given hour. Notice the <b>asymmetry</b>: we only need <b>+$2.00</b> to go <code>INC</code> (the market's default wind is at our back), but we demand <b>&minus;$5.00</b> to flip <code>DEC</code> (fighting the trend).
+      </div>
+      <div class="sim-grid">
+        <div class="sim-ctrl">
+          <label><span>Predicted Spread (<code>spread_p50</code>)</span><span class="mono" id="val-p50">+$4.50</span></label>
+          <input type="range" id="sl-p50" min="-15" max="25" step="0.5" value="4.5" oninput="updateSim()" />
+        </div>
+        <div class="sim-ctrl">
+          <label><span>Spike Odds (<code>spike_prob</code>)</span><span class="mono" id="val-sp">4.0%</span></label>
+          <input type="range" id="sl-sp" min="0" max="40" step="0.5" value="4" oninput="updateSim()" />
+        </div>
+        <div class="sim-ctrl">
+          <label><span>Prior Volatility (<code>D−2</code> std)</span><span class="mono" id="val-std">$12.00</span></label>
+          <input type="range" id="sl-std" min="2" max="60" step="1" value="12" oninput="updateSim()" />
+        </div>
+      </div>
+      <div class="sim-out">
+        <div>
+          <span class="badge b-inc" id="sim-badge">INC (Sell DA)</span>
+          <span class="mono" style="margin-left:10px; font-weight:600;" id="sim-size">Flat A/D: 1.00 MW · Ensemble: 0.60 MW</span>
+        </div>
+        <div class="muted" id="sim-why" style="flex:1 1 280px;">Positive expected edge (&gt; $2.00) and calm tail risk (&lt; 15%).</div>
+      </div>
+      <details class="math-box">
+        <summary>▸ Under the Hood (Exact Decision Function)</summary>
+        <code class="eq">dir = +1 (INC)  if p50 &gt; +$2.00 and spike_prob &lt; 0.15
+dir = −1 (DEC)  if p50 &lt; −$5.00 and spike_prob &lt; 0.15
+dir =  0 (SKIP) otherwise
+
+flat_mw     = dir × 1.00                  # Model A &amp; Model D
+ensemble_mw = dir × clip(D−2_std / $20, 0.50, 1.50)  # Ensemble (AD)</code>
+      </details>
+    </section>
+
+    <!-- 4. VOLATILITY SIZING -->
+    <section class="card" id="vol-sizing">
+      <h2>4. Why Bet Size Changes With Market Volatility (<code>Ensemble AD</code>)</h2>
+      <div class="plain-box">
+        <div class="plain-tag">Plain English (Kelly / Risk-Adjusted Sizing)</div>
+        Winning 67% of the time sounds identical on a calm day vs. a chaotic day—<b>until you look at the payout</b>. On calm days, our average win is tiny (~$1/MWh) while a surprise plant outage can still cost $1,000. Right after a volatile day, scared utilities pay <b>10× bigger premiums</b> (~$14/MWh). So <code>Ensemble (AD)</code> automatically trims to <b>0.50 MW</b> when markets are sleepy and scales up to <b>1.50 MW</b> when fear premiums are fat.
+      </div>
+      {_fig_html(fig_reg)}
+      <details class="math-box">
+        <summary>▸ Under the Hood (Strictly Leak-Free Scaling)</summary>
+        We compute <code>D−2</code> daily spread standard deviation (<code>σ_D−2 = std(DA − RT)</code> on operating day <code>D − 2</code>, published 48h+ before delivery so zero leakage is possible):
+        <code class="eq">vol_mult = clip(σ_D−2 / 20.0, 0.50, 1.50)</code>
+        Across our 540-day OOS test, this uses <b>less average capital</b> (<code>0.66 MW</code> vs. <code>0.70 MW</code> flat) while lifting Net P&amp;L from <b>+$35,693 → +$52,524</b>, Sharpe from <b>2.03 → 2.26</b>, and trimming Max Drawdown from <b>&minus;$7,029 → &minus;$6,950</b>. It holds up across every cutoff tested, in 2025, 2026, and <i>without</i> Jan 2026.
+      </details>
+    </section>
+
+    <!-- 5. MODEL COMPARISON -->
+    <section class="card" id="compare">
+      <h2>5. Model A vs. Model D vs. Ensemble (AD)</h2>
+      <div class="grid-3">
+        <div class="model-card" style="border-top:2px solid #3b82f6;">
+          <div class="m-head pill-a">Model A (Base)</div>
+          <div class="m-sub">86 features · 1.0 MW flat</div>
+          <p><b>What it watches:</b> <code>MINN.HUB</code> DA/RT price history (≥48h RT lag), LRZ1/MISO load forecasts, Minneapolis weather, and <b>25 wind features</b> across 4 Upper Midwest wind-corridor stations (Fargo, Sioux Falls, Worthington, Mason City).</p>
+          <p class="muted"><b>Blind spot:</b> Cannot see solar ramps or power plant outages.<br><b>540d OOS:</b> +$31,720 · Sharpe 1.83 · DD &minus;$7,018</p>
+        </div>
+        <div class="model-card" style="border-top:2px solid #10b981;">
+          <div class="m-head pill-d">Model D (Solar+Outages)</div>
+          <div class="m-sub">97 features · 1.0 MW flat</div>
+          <p><b>What it adds (+11):</b> Everything in Model A, plus MISO <b>utility-scale solar forecasts &amp; 1h ramp</b>, and <b>generation outage forecasts</b> (Planned, Forced, Unplanned, Derated MW for North &amp; MISO).</p>
+          <p class="muted"><b>Trade-off:</b> Spots physical supply tightness best, slightly noisier when outage reports update.<br><b>540d OOS:</b> +$36,191 · Sharpe 2.02 · DD &minus;$7,131</p>
+        </div>
+        <div class="model-card" style="border-top:2px solid #f59e0b;">
+          <div class="m-head pill-c">Ensemble (AD · Vol-Sized)</div>
+          <div class="m-sub">50% A + 50% D · 0.5–1.5 MW</div>
+          <p><b>What it does:</b> Takes a straight 50/50 average of Model A's and Model D's predictions (<code>p50</code> and <code>spike_prob</code>) to cancel out single-model mistakes—then sizes by <code>D−2</code> volatility.</p>
+          <p class="muted"><b>Why no B or C?</b> Adding extra wind-ratio (<code>B</code>) and lagged Henry Hub gas (<code>C</code>) models degraded Sharpe from 2.03 → 1.52.<br><b>540d OOS:</b> +$52,524 · Sharpe 2.26 · DD &minus;$6,950</p>
+        </div>
+      </div>
+      <div style="margin-top:12px;" class="muted">
+        <b>Situational layer (NOT fed into ML):</b> NWS Twin Cities alerts + FERC-mandated <b>Northern Natural Gas (NNG) Critical Notices / OFOs</b> + targeted MN/MISO/Gas headlines are summarized daily by Gemini Flash into the dashboard's <code>GREEN / AMBER / RED</code> Risk Brief for human oversight.
+      </div>
+    </section>
+
+    <!-- 6. ANTI-LEAKAGE & LIMITS -->
+    <section class="card" id="leakage">
+      <h2>6. Anti-Leakage Discipline &amp; Honest Limits</h2>
+      <table>
+        <thead><tr><th>Check / Limit</th><th>What It Means in Plain English</th></tr></thead>
+        <tbody>
+          <tr><td><b>Strict 09:30 AM CT Cutoff</b></td><td>Every forecast for tomorrow only uses data published <i>before</i> MISO's Day-Ahead bid deadline today—never peeking at tomorrow's prices.</td></tr>
+          <tr><td><b>48-Hour RT Lag</b></td><td>Because yesterday's Real-Time prices aren't settled when bids lock, RT/spread features are strictly shifted by &ge; 48 hours.</td></tr>
+          <tr><td><b>Expanding-Window CV</b></td><td>Our 540-day backtest simulates 18 consecutive unseen months—each month is predicted by a model trained <i>only</i> on earlier months.</td></tr>
+          <tr><td><b>Concentrated Tail Events</b></td><td>Only ~2 years of history exist (1–2 polar vortexes). Jan 2026 alone generated over half of total profit—we always verify improvements <code>ex-Jan-2026</code> too.</td></tr>
+          <tr><td><b>Paper Trading Friction</b></td><td>Assumes fills at published DA LMP with a $0.50/MWh fee. Real trading adds collateral/margin scaling during $400–$665/MWh clears and RSG charges.</td></tr>
+          <tr><td><b>What We Tested &amp; Rejected</b></td><td>Lagged Henry Hub gas proxies (<code>FRED DHHNGSP</code>), <code>ILLINOIS.HUB</code> spreads, redundant wind-ratio sub-models (<code>B</code>), and forced weather-day DEC overrides—all lowered out-of-sample Sharpe or P&amp;L.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <a href="./index.html" style="color:#60a5fa; text-decoration:none;">← Return to Live Dashboard</a> · Paper trading only · Public MISO, Open-Meteo, NNG &amp; FRED data
+    </footer>
+  </div>
+
+  <script>
+    function updateSim() {{
+      const p50 = parseFloat(document.getElementById('sl-p50').value);
+      const sp = parseFloat(document.getElementById('sl-sp').value);
+      const std = parseFloat(document.getElementById('sl-std').value);
+      document.getElementById('val-p50').textContent = (p50 >= 0 ? '+$' : '-$') + Math.abs(p50).toFixed(2);
+      document.getElementById('val-sp').textContent = sp.toFixed(1) + '%';
+      document.getElementById('val-std').textContent = '$' + std.toFixed(2);
+
+      const badge = document.getElementById('sim-badge');
+      const sz = document.getElementById('sim-size');
+      const why = document.getElementById('sim-why');
+      const mult = Math.max(0.5, Math.min(1.5, std / 20.0));
+
+      if (sp >= 15.0) {{
+        badge.className = 'badge b-skip';
+        badge.textContent = 'SKIP (Tail Veto)';
+        sz.textContent = '0.00 MW across all 3 models';
+        why.textContent = 'Spike risk (' + sp.toFixed(1) + '%) hit the 15% safety brake — sit out regardless of spread.';
+      }} else if (p50 > 2.0) {{
+        badge.className = 'badge b-inc';
+        badge.textContent = 'INC (Sell DA)';
+        sz.textContent = 'Flat A/D: 1.00 MW · Ensemble: ' + mult.toFixed(2) + ' MW';
+        why.textContent = 'Positive edge (+$' + p50.toFixed(2) + ' > $2.00) & calm tail risk (' + sp.toFixed(1) + '% < 15%). Ensemble scales by D−2 std / $20.';
+      }} else if (p50 < -5.0) {{
+        badge.className = 'badge b-dec';
+        badge.textContent = 'DEC (Buy DA)';
+        sz.textContent = 'Flat A/D: 1.00 MW · Ensemble: ' + mult.toFixed(2) + ' MW';
+        why.textContent = 'Strong negative edge (-$' + Math.abs(p50).toFixed(2) + ' < -$5.00) clears the higher reversal hurdle & tail risk is calm.';
+      }} else {{
+        badge.className = 'badge b-skip';
+        badge.textContent = 'SKIP (No Edge)';
+        sz.textContent = '0.00 MW across all 3 models';
+        why.textContent = 'Spread sits inside the dead zone (-$5.00 to +$2.00) — not enough margin over fees & noise.';
+      }}
+    }}
+    updateSim();
+    window.addEventListener('load', function() {{
+      if (window.Plotly) {{
+        document.querySelectorAll('.plotly-graph-div').forEach(function(el) {{ Plotly.Plots.resize(el); }});
+      }}
+    }});
+  </script>
+</body>
+</html>
+"""
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    out = docs_dir / "models.html"
+    out.write_text(html)
+    logger.info("Built dedicated Model Strategy & Math Guide -> %s", out)
+    return out

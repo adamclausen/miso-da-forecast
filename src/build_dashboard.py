@@ -956,6 +956,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <span>HUB: <b style="color:#e5e7eb;">MINN.HUB</b></span>
       <span>HH GAS: <b style="color:#e5e7eb;">{latest_gas_str}</b></span>
       <span>DA CUTOFF: <b style="color:#e5e7eb;">09:30 CT</b></span>
+      <a href="./models.html" style="color:#60a5fa; text-decoration:none; margin-left:auto; font-weight:600;">Model Guide &amp; Math ▸</a>
     </div>
     {brief_html}
     <div class="kpis">
@@ -1084,7 +1085,11 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     <div class="card">
       <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 Out-of-Sample Days, $0.50/MWh Fee)</h3>
       {_fig_html(fig_eq)}
-      <details class="drawer" style="margin-top: 14px;" ontoggle="resizeAllPlots()">
+      <div style="margin-top:10px; padding-top:10px; border-top:1px solid #1e2430; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+        <span class="meta">Want the plain-English intuition &amp; exact math behind <code>p50</code>, <code>spike_prob</code>, vol-sizing, and an interactive simulator?</span>
+        <a href="./models.html" style="display:inline-block; padding:5px 11px; border-radius:3px; background:#1e293b; border:1px solid #3b82f6; color:#93c5fd; text-decoration:none; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:600;">Open Full Model Guide ▸</a>
+      </div>
+      <details class="drawer" style="margin-top: 10px;" ontoggle="resizeAllPlots()">
         <summary>▸ View Model Strategies &amp; Inputs</summary>
         <div class="strat-grid">
           <div class="strat-card" style="border-top: 2px solid #3b82f6;">
@@ -1204,6 +1209,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     docs_out = docs_dir / "index.html"
     docs_out.write_text(html)
     (reports_dir / "dashboard.html").write_text(html)
+    from build_models_page import build_models_page
+    build_models_page(reports_dir=reports_dir, docs_dir=docs_dir)
     logger.info("Built upgraded v2 dashboard -> %s", docs_out)
     return docs_out
 
