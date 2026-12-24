@@ -1,9 +1,9 @@
 {
   "starting_capital": 100000.0,
   "fee_per_mwh": 0.5,
-  "total_logged_days": 1,
+  "total_logged_days": 2,
   "settled_days": 0,
-  "pending_days": 1,
+  "pending_days": 2,
   "ending_equity": 100000.0,
   "total_net_pnl": 0.0,
   "total_fees": 0.0,
