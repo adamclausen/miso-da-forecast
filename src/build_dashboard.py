@@ -62,6 +62,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
 
     lps_path = reports_dir / "live_paper_summary.json"
     lps = json.loads(lps_path.read_text()) if lps_path.exists() else {}
+    chal_path = reports_dir / "challenger_summary.json"
+    chal = json.loads(chal_path.read_text()) if chal_path.exists() else {}
     ledger_csv_path = reports_dir / "live_paper_ledger.csv"
     ledger_df = pd.read_csv(ledger_csv_path).tail(14) if ledger_csv_path.exists() else pd.DataFrame()
 
@@ -324,6 +326,35 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       </div>
     </div>
 
+    <div class="card">
+      <h3>Live Model Race: Model A (Baseline) vs. Challenger (Wind + Gas Ensemble)</h3>
+      <div class="meta" style="margin-bottom: 10px;">
+        Leader: <b>{chal.get('leader', 'Pending live settlement')}</b> · Latest day: {chal.get('latest_date', op_day_label)}
+      </div>
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Settled Days</th><th>Live Net P&amp;L</th><th>Win Rate</th><th>Latest Active Bids</th><th>Est. Latest P&amp;L</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Model A — Baseline</b> (86 feats, live)</td>
+            <td>{chal.get('model_a', {}).get('settled_days', 0)}</td>
+            <td>${chal.get('model_a', {}).get('net_pnl', 0.0):,.2f}</td>
+            <td>{f"{chal['model_a']['win_rate']*100:.1f}%" if chal.get('model_a', {}).get('win_rate') is not None else "—"}</td>
+            <td>{chal.get('model_a', {}).get('active_hrs_latest', 0)} / 24 hrs</td>
+            <td>${chal.get('model_a', {}).get('exp_latest', 0.0):,.2f}</td>
+          </tr>
+          <tr>
+            <td><b>Challenger — ENS_ABC</b> (Wind + Gas)</td>
+            <td>{chal.get('challenger', {}).get('settled_days', 0)}</td>
+            <td>${chal.get('challenger', {}).get('net_pnl', 0.0):,.2f}</td>
+            <td>{f"{chal['challenger']['win_rate']*100:.1f}%" if chal.get('challenger', {}).get('win_rate') is not None else "—"}</td>
+            <td>{chal.get('challenger', {}).get('active_hrs_latest', 0)} / 24 hrs</td>
+            <td>${chal.get('challenger', {}).get('exp_latest', 0.0):,.2f}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <div class="card">
       <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 Out-of-Sample Days, $0.50/MWh Fee)</h3>
       {_fig_html(fig_eq, include_plotlyjs="cdn")}

@@ -1,0 +1,20 @@
+{
+  "model_a": {
+    "name": "A_baseline (live)",
+    "settled_days": 0,
+    "net_pnl": 0.0,
+    "active_hrs_latest": 5,
+    "exp_latest": 12.43,
+    "win_rate": null
+  },
+  "challenger": {
+    "name": "ENS_ABC_avg_risk (wind+gas)",
+    "settled_days": 0,
+    "net_pnl": 0.0,
+    "active_hrs_latest": 4,
+    "exp_latest": 9.57,
+    "win_rate": null
+  },
+  "latest_date": "2026-12-24",
+  "leader": "Pending live settlement"
+}

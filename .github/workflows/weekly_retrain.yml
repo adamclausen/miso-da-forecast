@@ -30,6 +30,7 @@ jobs:
           python src/features.py
           python src/retrain_check.py --eval-days 60
           python src/train_spread.py
+          python src/shadow_challenger.py --mode train
           python src/build_dashboard.py
 
       - name: Commit & push promoted model & metrics
