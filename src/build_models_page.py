@@ -463,7 +463,9 @@ Calmar = total_PnL / |MaxDD|</code>
           <tbody>
             <tr><td><b>Ensemble (AD · Vol-Sized, DynFee)</b></td><td class="mono" style="color:#10b981;">+$44,488</td><td class="mono">1.94</td><td class="mono">&minus;$8,217</td><td><b>LIVE</b> — conservative dynamic fee</td></tr>
             <tr><td><b>Ensemble (AD · Vol-Sized, $0.50 flat)</b></td><td class="mono">+$52,524</td><td class="mono">2.26</td><td class="mono">&minus;$6,950</td><td>Reference (low flat fee)</td></tr>
-            <tr><td><b>4-Hub Portfolio (MINN/IL/IN/LA, DynFee)</b></td><td class="mono" style="color:#38bdf8;">+$28,945</td><td class="mono">1.56</td><td class="mono">&minus;$6,888</td><td>LIVE — cuts DD 16%; LA drags Sharpe</td></tr>
+            <tr><td><b>3-Hub Equal (MINN+IL+IN, DynFee)</b></td><td class="mono" style="color:#38bdf8;">+$33,716</td><td class="mono">1.65</td><td class="mono">&minus;$7,690</td><td>LIVE — diversified benchmark (no LA/MI)</td></tr>
+            <tr><td>4-Hub w/ Michigan (+ MI, DynFee)</td><td class="mono">+$28,687</td><td class="mono">1.54</td><td class="mono">&minus;$8,242</td><td>Rejected — MI dragged Sharpe &amp; P&amp;L</td></tr>
+            <tr><td>4-Hub w/ Louisiana (+ LA South, DynFee)</td><td class="mono">+$25,458</td><td class="mono">1.36</td><td class="mono">&minus;$7,925</td><td>Rejected — LA breakeven (+$706, 0.03 Shrp)</td></tr>
             <tr><td><b>Model D (Solar+Outages)</b></td><td class="mono">+$36,191</td><td class="mono">2.02</td><td class="mono">&minus;$7,131</td><td><b>LIVE</b> — flat 1 MW benchmark</td></tr>
             <tr><td><b>Ensemble (AD · Flat 1 MW)</b></td><td class="mono">+$35,693</td><td class="mono">2.03</td><td class="mono">&minus;$7,029</td><td>Superseded by Vol-Sized AD</td></tr>
             <tr><td><b>Model A (Base)</b></td><td class="mono">+$31,720</td><td class="mono">1.83</td><td class="mono">&minus;$7,018</td><td><b>LIVE</b> — flat 1 MW baseline</td></tr>

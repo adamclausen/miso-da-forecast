@@ -632,7 +632,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
     _desk_layout(fig_eq, height=345, b=88, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
-    # Chart 4b: Apples-to-Apples 2-Line Comparison — MINN.HUB Only vs 4-Hub Equal (both Ensemble AD · Vol-Sized, DynFee)
+    # Chart 4b: Apples-to-Apples 2-Line Comparison — MINN.HUB Only vs 3-Hub Equal (MINN + IL + IN, both Ensemble AD · Vol-Sized, DynFee)
     p4_apples_path = reports_dir / "portfolio_4hub_apples_daily.parquet"
     p4_path = p4_apples_path if p4_apples_path.exists() else (reports_dir / "portfolio_4hub_daily.parquet")
     p4_log_path = reports_dir / "portfolio_4hub_log.parquet"
@@ -641,20 +641,20 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         p4 = pd.read_parquet(p4_path).sort_values("operating_date")
         dt4 = pd.to_datetime(p4["operating_date"])
         fig_p4 = go.Figure()
-        eq_col = "PORTFOLIO_4HUB_EQ" if "PORTFOLIO_4HUB_EQ" in p4.columns else "PORTFOLIO_4HUB"
-        for col, lbl, color, lw in [
-            ("MINN.HUB", "MINN.HUB Only (Ensemble AD · 1 MW)", "#3b82f6", 2.4),
-            (eq_col, "4-Hub Equal (Ensemble AD · 0.25 MW × 4)", "#f59e0b", 2.6),
-        ]:
-            if col in p4.columns:
-                eq4 = STARTING_CAPITAL + p4[col].cumsum()
-                fig_p4.add_trace(go.Scatter(x=dt4, y=eq4.values, mode="lines", name=f"{lbl} [${eq4.iloc[-1]:,.0f}]", line=dict(color=color, width=lw)))
+        eq3_series = p4[["MINN.HUB", "ILLINOIS.HUB", "INDIANA.HUB"]].mean(axis=1) if all(h in p4.columns for h in ("MINN.HUB", "ILLINOIS.HUB", "INDIANA.HUB")) else p4.get("PORTFOLIO_4HUB_EQ")
+        if "MINN.HUB" in p4.columns:
+            eq_mn = STARTING_CAPITAL + p4["MINN.HUB"].cumsum()
+            fig_p4.add_trace(go.Scatter(x=dt4, y=eq_mn.values, mode="lines", name=f"MINN.HUB Only (Ensemble AD · 1 MW) [${eq_mn.iloc[-1]:,.0f}]", line=dict(color="#3b82f6", width=2.4)))
+        if eq3_series is not None:
+            eq3 = STARTING_CAPITAL + eq3_series.cumsum()
+            fig_p4.add_trace(go.Scatter(x=dt4, y=eq3.values, mode="lines", name=f"3-Hub Equal (MINN+IL+IN · 0.33 MW × 3) [${eq3.iloc[-1]:,.0f}]", line=dict(color="#f59e0b", width=2.6)))
         fig_p4.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
         _desk_layout(fig_p4, height=320, b=86, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
         p4_live_html = ""
         if p4_log_path.exists():
             plog = pd.read_parquet(p4_log_path)
+            plog = plog[plog["hub"].isin(["MINN.HUB", "ILLINOIS.HUB", "INDIANA.HUB"])].copy()
             if not plog.empty:
                 plog["interval_start_utc"] = pd.to_datetime(plog["interval_start_utc"], utc=True)
                 hub_da_p = Path("data/raw/miso/research_hubs/da_hourly_lmp.parquet")
@@ -675,9 +675,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                 rows_p4 = []
                 for hub_n, g in pl_t.groupby("hub"):
                     act_h = int((g["mw_rp"] != 0).sum())
-                    # Display Equal-Weight (25% each) consistently with the winning portfolio
                     dir_g = np.sign(g["mw_rp"].to_numpy(dtype=float))
-                    eq_mw = dir_g * g["vol_mult"].to_numpy(dtype=float) * 0.25
+                    eq_mw = dir_g * g["vol_mult"].to_numpy(dtype=float) * (1.0 / 3.0)
                     exp_p = float(np.sum(eq_mw * g["p50"].to_numpy(dtype=float) - np.abs(eq_mw) * g["fee_mwh"].to_numpy(dtype=float)))
                     fm = float(g["fee_mwh"].iloc[0])
                     if g["ada"].notna().all() and g["art"].notna().all():
@@ -693,21 +692,22 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                     rows_p4.append(
                         f"<tr><td class='mono'><b>{hub_n}</b></td>"
                         f"<td>{st_str}</td>"
-                        f"<td class='mono'>25.0%</td>"
+                        f"<td class='mono'>33.3%</td>"
                         f"<td class='mono'>{act_h}/24 hrs</td>"
                         f"<td class='mono'>${fm:.2f}/MWh</td>"
                         f"<td class='mono'>${exp_p:+,.2f}</td>"
                         f"<td>{act_str}</td></tr>"
                     )
                 p4_live_html = (
-                    f"<div class='meta' style='margin:10px 0 6px;'><b>Live 4-Hub Snapshot ({latest_p4_d}, Equal-weight 25% each, Dynamic Vol-Fee):</b></div>"
+                    f"<div class='meta' style='margin:10px 0 6px;'><b>Live 3-Hub Snapshot ({latest_p4_d}, Equal-weight 33.3% each, Dynamic Vol-Fee):</b></div>"
                     "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>Status</th><th>Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th></tr></thead>"
                     f"<tbody>{''.join(rows_p4)}</tbody></table></div>"
                 )
-    # Build live 4-Hub Equal row for Live Model Race table
+    # Build live 3-Hub Equal row for Live Model Race table
     p4_race_row_html = ""
     if p4_log_path.exists():
         pl_r = pd.read_parquet(p4_log_path)
+        pl_r = pl_r[pl_r["hub"].isin(["MINN.HUB", "ILLINOIS.HUB", "INDIANA.HUB"])].copy()
         if not pl_r.empty:
             pl_r["interval_start_utc"] = pd.to_datetime(pl_r["interval_start_utc"], utc=True)
             hub_da_p = Path("data/raw/miso/research_hubs/da_hourly_lmp.parquet")
@@ -722,7 +722,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             else:
                 pl_r["ada"] = np.nan
                 pl_r["art"] = np.nan
-            pl_r["eq_mw"] = np.sign(pl_r["mw_rp"].to_numpy(dtype=float)) * pl_r["vol_mult"].to_numpy(dtype=float) * 0.25
+            pl_r["eq_mw"] = np.sign(pl_r["mw_rp"].to_numpy(dtype=float)) * pl_r["vol_mult"].to_numpy(dtype=float) * (1.0 / 3.0)
             latest_d_r = str(sorted(pl_r["operating_date"].unique())[-1])
             lt_r = pl_r[pl_r["operating_date"] == latest_d_r]
             exp_r = float(np.sum(lt_r["eq_mw"].to_numpy(dtype=float) * lt_r["p50"].to_numpy(dtype=float) - np.abs(lt_r["eq_mw"].to_numpy(dtype=float)) * lt_r["fee_mwh"].to_numpy(dtype=float)))
@@ -739,7 +739,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                 p4_wr_s = "—"
             p4_race_row_html = (
                 "<tr>"
-                "<td><span class='pill' style='color:#38bdf8;'>4-Hub Equal (AD &middot; 4 Hubs)</span></td>"
+                "<td><span class='pill' style='color:#38bdf8;'>3-Hub Equal (MINN+IL+IN)</span></td>"
                 f"<td>{len(s_dates_r)}</td>"
                 f"<td>{p4_pnl_s}</td>"
                 f"<td>{p4_wr_s}</td>"
@@ -750,8 +750,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
 
     p4_card_html = (
             "<div class='card'>"
-            "<h3>Apples-to-Apples: MINN.HUB Only vs. 4-Hub Diversified (Full Ensemble AD · 1 MW Total, Dynamic Vol-Fee)</h3>"
-            "<div class='meta' style='margin-bottom:8px;'>Exact same <b>$144,488</b> MINN.HUB Ensemble (AD) vs. full-feature <b>4-Hub Equal</b> (<b>$128,945</b>, Sharpe 1.56, MaxDD &minus;$6,888 vs. &minus;$8,217). 4-Hub cuts MaxDD by 16% but lags on return because LOUISIANA.HUB lacks MISO South load/outage zones.</div>"
+            "<h3>Apples-to-Apples: MINN.HUB Only vs. 3-Hub Equal (MINN + IL + IN · 1 MW Total, Dynamic Vol-Fee)</h3>"
+            "<div class='meta' style='margin-bottom:8px;'>Exact same <b>$144,488</b> MINN.HUB Ensemble (AD) vs. <b>3-Hub Equal</b> (<b>$133,716</b>, Sharpe 1.65, MaxDD &minus;$7,690 vs. &minus;$8,217). Louisiana &amp; Michigan dropped after testing weaker.</div>"
             + _fig_html(fig_p4)
             + p4_live_html
             + "</div>"
@@ -1125,7 +1125,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
 
     <div class="card">
-      <h3>Live Model Race: Baselines (A, D) vs. Ensemble (AD &middot; Vol) vs. 4-Hub Equal</h3>
+      <h3>Live Model Race: Baselines (A, D) vs. Ensemble (AD &middot; Vol) vs. 3-Hub Equal</h3>
       <div class="meta" style="margin-bottom: 10px;">
         Leader: <b>{chal.get('leader', 'Pending live settlement')}</b> · Latest day: {chal.get('latest_date', op_day_label)}
       </div>

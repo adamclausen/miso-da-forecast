@@ -40,7 +40,6 @@ HUB_SPECS: tuple[tuple[str, str, str], ...] = (
     ("MINN.HUB", "minn", "msp"),
     ("ILLINOIS.HUB", "il", "chicago"),
     ("INDIANA.HUB", "in", "indy"),
-    ("LOUISIANA.HUB", "la", "nola"),
 )
 HUB_DA_PATH = Path("data/raw/miso/research_hubs/da_hourly_lmp.parquet")
 HUB_RT_PATH = Path("data/raw/miso/research_hubs/rt_hourly_lmp.parquet")
