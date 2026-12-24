@@ -659,6 +659,20 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         if p4_log_path.exists():
             plog = pd.read_parquet(p4_log_path)
             if not plog.empty:
+                plog["interval_start_utc"] = pd.to_datetime(plog["interval_start_utc"], utc=True)
+                hub_da_p = Path("data/raw/miso/research_hubs/da_hourly_lmp.parquet")
+                hub_rt_p = Path("data/raw/miso/research_hubs/rt_hourly_lmp.parquet")
+                if hub_da_p.exists() and hub_rt_p.exists():
+                    hda = pd.read_parquet(hub_da_p)
+                    hda["interval_start_utc"] = pd.to_datetime(hda["Interval Start"], utc=True)
+                    hrt = pd.read_parquet(hub_rt_p)
+                    hrt["interval_start_utc"] = pd.to_datetime(hrt["Interval Start"], utc=True)
+                    plog = plog.merge(hda[["interval_start_utc", "Location", "LMP"]].rename(columns={"Location": "hub", "LMP": "ada"}).drop_duplicates(["interval_start_utc", "hub"], keep="last"), on=["interval_start_utc", "hub"], how="left")
+                    plog = plog.merge(hrt[["interval_start_utc", "Location", "LMP"]].rename(columns={"Location": "hub", "LMP": "art"}).drop_duplicates(["interval_start_utc", "hub"], keep="last"), on=["interval_start_utc", "hub"], how="left")
+                else:
+                    plog["ada"] = np.nan
+                    plog["art"] = np.nan
+                today_ct_p4 = pd.Timestamp.now(tz="America/Chicago").strftime("%Y-%m-%d")
                 latest_p4_d = str(sorted(plog["operating_date"].unique())[-1])
                 pl_t = plog[plog["operating_date"] == latest_p4_d]
                 rows_p4 = []
@@ -667,16 +681,28 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                     exp_p = float(np.sum(g["mw_rp"] * g["p50"] - np.abs(g["mw_rp"]) * g["fee_mwh"]))
                     rw = float(g["rp_weight"].iloc[0])
                     fm = float(g["fee_mwh"].iloc[0])
+                    if g["ada"].notna().all() and g["art"].notna().all():
+                        act_p = float(np.sum(g["mw_rp"] * (g["ada"] - g["art"]) - np.abs(g["mw_rp"]) * g["fee_mwh"]))
+                        act_str = f"<span class='{'pos' if act_p>=0 else 'neg'}'>${act_p:+,.2f}</span>"
+                        st_str = "<span class='st-badge st-settled'>Settled</span>"
+                    elif latest_p4_d == today_ct_p4:
+                        act_str = "—"
+                        st_str = "<span class='st-badge st-live'>In Delivery</span>"
+                    else:
+                        act_str = "—"
+                        st_str = "<span class='st-badge st-pre'>Pre-Market</span>"
                     rows_p4.append(
                         f"<tr><td class='mono'><b>{hub_n}</b></td>"
+                        f"<td>{st_str}</td>"
                         f"<td class='mono'>{rw*100:.1f}%</td>"
                         f"<td class='mono'>{act_h}/24 hrs</td>"
                         f"<td class='mono'>${fm:.2f}/MWh</td>"
-                        f"<td class='mono'>${exp_p:+,.2f}</td></tr>"
+                        f"<td class='mono'>${exp_p:+,.2f}</td>"
+                        f"<td>{act_str}</td></tr>"
                     )
                 p4_live_html = (
                     f"<div class='meta' style='margin:10px 0 6px;'><b>Live 4-Hub Snapshot ({latest_p4_d}, Risk-Parity weighted, Dynamic Vol-Fee):</b></div>"
-                    "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>RP Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th></tr></thead>"
+                    "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>Status</th><th>RP Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th></tr></thead>"
                     f"<tbody>{''.join(rows_p4)}</tbody></table></div>"
                 )
         p4_card_html = (

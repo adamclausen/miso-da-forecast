@@ -463,7 +463,7 @@ Calmar = total_PnL / |MaxDD|</code>
           <tbody>
             <tr><td><b>Ensemble (AD · Vol-Sized, DynFee)</b></td><td class="mono" style="color:#10b981;">+$44,488</td><td class="mono">1.94</td><td class="mono">&minus;$8,217</td><td><b>LIVE</b> — conservative dynamic fee</td></tr>
             <tr><td><b>Ensemble (AD · Vol-Sized, $0.50 flat)</b></td><td class="mono">+$52,524</td><td class="mono">2.26</td><td class="mono">&minus;$6,950</td><td>Reference (low flat fee)</td></tr>
-            <tr><td><b>4-Hub Portfolio (MINN/IL/IN/LA, DynFee)</b></td><td class="mono" style="color:#38bdf8;">+$24,272</td><td class="mono">1.31</td><td class="mono">&minus;$7,332</td><td>Research — cuts DD by 56% vs MN base</td></tr>
+            <tr><td><b>4-Hub Portfolio (MINN/IL/IN/LA, DynFee)</b></td><td class="mono" style="color:#38bdf8;">+$27,071</td><td class="mono">1.47</td><td class="mono">&minus;$7,003</td><td>LIVE — reuses Ensemble AD for MINN</td></tr>
             <tr><td><b>Model D (Solar+Outages)</b></td><td class="mono">+$36,191</td><td class="mono">2.02</td><td class="mono">&minus;$7,131</td><td><b>LIVE</b> — flat 1 MW benchmark</td></tr>
             <tr><td><b>Ensemble (AD · Flat 1 MW)</b></td><td class="mono">+$35,693</td><td class="mono">2.03</td><td class="mono">&minus;$7,029</td><td>Superseded by Vol-Sized AD</td></tr>
             <tr><td><b>Model A (Base)</b></td><td class="mono">+$31,720</td><td class="mono">1.83</td><td class="mono">&minus;$7,018</td><td><b>LIVE</b> — flat 1 MW baseline</td></tr>

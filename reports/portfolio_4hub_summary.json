@@ -1,47 +1,35 @@
 {
   "hubs": {
     "MINN.HUB": {
-      "n_features": 85,
-      "city_weather": "msp",
-      "net_dyn": 28800.23,
-      "sharpe_dyn": 1.08,
-      "max_dd_dyn": -14812.94,
-      "net_flat": 36459.4
+      "net_dyn": 44549.69,
+      "sharpe_dyn": 1.94,
+      "max_dd_dyn": -8216.93
     },
     "ILLINOIS.HUB": {
-      "n_features": 93,
-      "city_weather": "chicago",
       "net_dyn": 23047.04,
       "sharpe_dyn": 0.77,
-      "max_dd_dyn": -17568.3,
-      "net_flat": 30517.58
+      "max_dd_dyn": -17568.3
     },
     "INDIANA.HUB": {
-      "n_features": 93,
-      "city_weather": "indy",
       "net_dyn": 24136.93,
       "sharpe_dyn": 1.18,
-      "max_dd_dyn": -12203.0,
-      "net_flat": 32283.46
+      "max_dd_dyn": -12203.0
     },
     "LOUISIANA.HUB": {
-      "n_features": 93,
-      "city_weather": "nola",
       "net_dyn": 16548.98,
       "sharpe_dyn": 1.47,
-      "max_dd_dyn": -5117.42,
-      "net_flat": 20444.3
+      "max_dd_dyn": -5117.42
     }
   },
   "portfolio_4hub_equal_dyn": {
-    "net_dyn": 23133.29,
-    "sharpe_dyn": 1.2,
-    "max_dd_dyn": -9247.33
+    "net_dyn": 27070.66,
+    "sharpe_dyn": 1.47,
+    "max_dd_dyn": -7003.12
   },
   "portfolio_4hub_rp_dyn": {
-    "net_dyn": 20196.0,
-    "sharpe_dyn": 1.11,
-    "max_dd_dyn": -9331.23
+    "net_dyn": 23809.31,
+    "sharpe_dyn": 1.4,
+    "max_dd_dyn": -6776.02
   },
   "latest_rp_weights": {
     "MINN.HUB": 0.236,
@@ -49,5 +37,6 @@
     "INDIANA.HUB": 0.192,
     "LOUISIANA.HUB": 0.346
   },
+  "note": "MINN.HUB leg reuses live Ensemble (AD \u00b7 Vol-Sized); duplicate hub_minn removed.",
   "days": 543
 }

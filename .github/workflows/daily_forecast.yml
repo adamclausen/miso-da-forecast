@@ -31,8 +31,9 @@ jobs:
           python src/ingest_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
           python src/ingest_hub_weather.py --mode live --forecast-days 3
           python src/ingest_hub_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
-          python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt load_forecast
+          python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets load_forecast
           python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt --locations MINN.HUB INDIANA.HUB ILLINOIS.HUB LOUISIANA.HUB --out-dir data/raw/miso/research_hubs
+          python -c "import pandas as pd; [pd.read_parquet(f'data/raw/miso/research_hubs/{k}_hourly_lmp.parquet').query(\"Location == 'MINN.HUB'\").pipe(lambda new: pd.concat([pd.read_parquet(f'data/raw/miso/{k}_hourly_lmp.parquet'), new], ignore_index=True).assign(_prio=lambda d: d.get('Settlement Status','').astype(str).str.lower().eq('final').astype(int)).sort_values(['Interval Start','_prio']).drop_duplicates('Interval Start', keep='last').drop(columns=['_prio']).to_parquet(f'data/raw/miso/{k}_hourly_lmp.parquet', index=False)) for k in ('da','rt')]"
           python src/ingest_extras.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --skip-existing
           python src/ingest_news.py
 

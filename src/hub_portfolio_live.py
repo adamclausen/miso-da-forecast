@@ -301,7 +301,30 @@ def run_live(target_date: date | None = None) -> None:
         shared = pd.concat([shared, live_part], ignore_index=True).drop_duplicates("interval_start", keep="last").sort_values("interval_start").reset_index(drop=True)
 
     new_rows = []
+    # Reuse live MINN.HUB Ensemble (AD · Vol-Sized) directly from challenger_log.parquet (no duplicate hub_minn model)
+    chal_log_p = REPORTS_DIR / "challenger_log.parquet"
+    if chal_log_p.exists():
+        clog = pd.read_parquet(chal_log_p)
+        c_t = clog[clog["operating_date"] == target_date.isoformat()].sort_values("est_he")
+        if len(c_t) == 24:
+            fm_c = float(c_t["fee_mwh"].iloc[0]) if "fee_mwh" in c_t.columns and pd.notna(c_t["fee_mwh"].iloc[0]) else 0.50
+            vm_c = float(c_t["ens_vol_mult"].iloc[0]) if "ens_vol_mult" in c_t.columns and pd.notna(c_t["ens_vol_mult"].iloc[0]) else 1.0
+            new_rows.append(pd.DataFrame({
+                "operating_date": target_date.isoformat(),
+                "hub": "MINN.HUB",
+                "est_he": c_t["est_he"].astype(int).values,
+                "interval_start_utc": pd.to_datetime(c_t["interval_start_utc"], utc=True).values,
+                "p50": np.round(c_t["ens_spread_p50"].to_numpy(dtype=float), 2),
+                "spike_prob": np.round(c_t["ens_spike_prob"].to_numpy(dtype=float), 4),
+                "rp_weight": round(rp_weights["MINN.HUB"], 3),
+                "vol_mult": round(vm_c, 2),
+                "fee_mwh": round(fm_c, 2),
+                "mw_rp": np.round(c_t["ens_mw"].to_numpy(dtype=float) * rp_weights["MINN.HUB"], 3),
+            }))
+
     for hub, slug, city in HUB_SPECS:
+        if hub == "MINN.HUB":
+            continue
         h_hist = hubs_raw[(hubs_raw["Location"] == hub) & (hubs_raw["ts"] < target_hours_utc.min())].copy()
         ph = pd.DataFrame({"ts": target_hours_utc, "Location": hub, "da_lmp": np.nan, "da_mec": np.nan, "da_mcc": np.nan, "da_mlc": np.nan, "rt_lmp": np.nan, "dart": np.nan, "op_date": target_date})
         h_comb = pd.concat([h_hist, ph], ignore_index=True).sort_values("ts").drop_duplicates(["ts", "Location"], keep="last")
