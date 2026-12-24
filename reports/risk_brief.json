@@ -1,6 +1,6 @@
 {
-  "level": "AMBER",
-  "source": "rule-based (gemini-1.5-flash HTTP 404)",
-  "summary": "Elevated caution for 2026-12-24: Winter Storm Warning active in Twin Cities/region (3 risk-flagged headlines). Models still favor light evening INC bids (Model A: 5 hrs, Challenger: 4 hrs)\u2014monitor for unexpected outages or congestion.",
-  "generated_at_utc": "2026-12-24 01:25 UTC"
+  "level": "RED",
+  "source": "gemini-3.5-flash",
+  "summary": "A severe winter storm warning is active through Christmas Eve morning across the Minneapolis area, driving elevated heating demand and weather-related operational risks. Sudden real-time price spikes from forced generator outages or transmission disruptions pose significant tail risk to Day-Ahead INC positions.",
+  "generated_at_utc": "2026-12-24 01:29 UTC"
 }
