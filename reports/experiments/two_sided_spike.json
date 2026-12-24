@@ -1,0 +1,70 @@
+{
+  "name": "Two-Sided Spike Classifiers \u2014 Best: Asym Veto (sc<20%, fr<20%)",
+  "status": "rejected",
+  "net_pnl": 36842.0,
+  "sharpe": 1.23,
+  "max_dd": -16952.0,
+  "notes": "OOS AUC sym=0.835, scarcity(RT>>DA)=0.792, fear(DA>>RT)=0.950. vs Champion $+44,488 (Sharpe 1.94, DD $-8,217, exJan26 $+12,472). Best exJan26 $+4,150, exSep17 $+50,598.",
+  "aucs": {
+    "sym": 0.835,
+    "scarcity": 0.792,
+    "fear": 0.95
+  },
+  "variants": [
+    {
+      "name": "Champion: Symmetric Veto (sp<15%)",
+      "net_pnl": 44488.0,
+      "sharpe": 1.94,
+      "max_dd": -8217.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 12472.0,
+      "ex_sep17": 48569.0
+    },
+    {
+      "name": "Asym Veto (sc<10%, fr<10%)",
+      "net_pnl": 36141.0,
+      "sharpe": 1.22,
+      "max_dd": -16986.0,
+      "win_rate": 66.0,
+      "active_hrs": 9197,
+      "dec_hrs": 183,
+      "ex_jan26": 3963.0,
+      "ex_sep17": 49898.0
+    },
+    {
+      "name": "Asym Veto (sc<15%, fr<15%)",
+      "net_pnl": 36647.0,
+      "sharpe": 1.23,
+      "max_dd": -16973.0,
+      "win_rate": 66.0,
+      "active_hrs": 9238,
+      "dec_hrs": 183,
+      "ex_jan26": 3956.0,
+      "ex_sep17": 50404.0
+    },
+    {
+      "name": "Asym Veto (sc<20%, fr<20%)",
+      "net_pnl": 36842.0,
+      "sharpe": 1.23,
+      "max_dd": -16952.0,
+      "win_rate": 66.0,
+      "active_hrs": 9252,
+      "dec_hrs": 183,
+      "ex_jan26": 4150.0,
+      "ex_sep17": 50598.0
+    },
+    {
+      "name": "Asym + Flip DEC (sc>=20% & p50<0)",
+      "net_pnl": 36595.0,
+      "sharpe": 1.23,
+      "max_dd": -16973.0,
+      "win_rate": 66.0,
+      "active_hrs": 9240,
+      "dec_hrs": 185,
+      "ex_jan26": 3903.0,
+      "ex_sep17": 50352.0
+    }
+  ]
+}

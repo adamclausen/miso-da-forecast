@@ -1,0 +1,76 @@
+{
+  "name": "Fear Hybrid (Sym Veto Kept) \u2014 Best: Keep sym + Block DEC if fear>=10%",
+  "status": "rejected",
+  "net_pnl": 44488.0,
+  "sharpe": 1.94,
+  "max_dd": -8217.0,
+  "notes": "Tested adding P_fear (0.950 AUC) on top of the live symmetric veto. vs Champion $+44,488 (Sharpe 1.94, DD $-8,217, exJan26 $+12,472). Best exJan26 $+12,472, exSep17 $+48,569.",
+  "variants": [
+    {
+      "name": "Champion: Symmetric Veto (sp<15%)",
+      "net_pnl": 44488.0,
+      "sharpe": 1.94,
+      "max_dd": -8217.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 12472.0,
+      "ex_sep17": 48569.0
+    },
+    {
+      "name": "Keep sym + Block DEC if fear>=10%",
+      "net_pnl": 44488.0,
+      "sharpe": 1.94,
+      "max_dd": -8217.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 12472.0,
+      "ex_sep17": 48569.0
+    },
+    {
+      "name": "Keep sym + Unskip INC if fear>=20%",
+      "net_pnl": 34359.0,
+      "sharpe": 1.17,
+      "max_dd": -17343.0,
+      "win_rate": 66.0,
+      "active_hrs": 9161,
+      "dec_hrs": 175,
+      "ex_jan26": 2343.0,
+      "ex_sep17": 48116.0
+    },
+    {
+      "name": "Keep sym + Unskip INC if fear>=30%",
+      "net_pnl": 40887.0,
+      "sharpe": 1.67,
+      "max_dd": -8553.0,
+      "win_rate": 65.9,
+      "active_hrs": 9151,
+      "dec_hrs": 175,
+      "ex_jan26": 8871.0,
+      "ex_sep17": 44968.0
+    },
+    {
+      "name": "Keep sym + Unskip INC if fear>=40%",
+      "net_pnl": 40138.0,
+      "sharpe": 1.64,
+      "max_dd": -8882.0,
+      "win_rate": 65.9,
+      "active_hrs": 9147,
+      "dec_hrs": 175,
+      "ex_jan26": 8122.0,
+      "ex_sep17": 44219.0
+    },
+    {
+      "name": "Keep sym + Block DEC + Unskip INC(>=30%)",
+      "net_pnl": 40887.0,
+      "sharpe": 1.67,
+      "max_dd": -8553.0,
+      "win_rate": 65.9,
+      "active_hrs": 9151,
+      "dec_hrs": 175,
+      "ex_jan26": 8871.0,
+      "ex_sep17": 44968.0
+    }
+  ]
+}
