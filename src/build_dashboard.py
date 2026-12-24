@@ -119,6 +119,119 @@ def _format_ct_window(ct_raw: str, he: int) -> str:
         return f"HE {he} EST"
 
 
+def _outcome_reason(side: str, pred_spread: float, ada: float, art: float, net_pnl: float) -> str:
+    act_sp = ada - art
+    if side == "INC":
+        if net_pnl >= 0:
+            return f"Won: RT cleared ${act_sp:.2f} below DA (est. +${pred_spread:.2f}, fee $0.50)."
+        return f"Lost: RT cleared ${abs(act_sp):.2f} above DA (est. +${pred_spread:.2f}, fee $0.50)."
+    if net_pnl >= 0:
+        return f"Won: RT surged ${-act_sp:.2f} above DA (est. ${pred_spread:.2f}, fee $0.50)."
+    return f"Lost: RT fell ${act_sp:.2f} below DA (est. ${pred_spread:.2f}, fee $0.50)."
+
+
+def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
+    """Return (tile_inner_html, modal_html, date_label) for the most recent settled day."""
+    chal_log_path = reports_dir / "challenger_log.parquet"
+    da_path = Path("data/raw/miso/da_hourly_lmp.parquet")
+    rt_path = Path("data/raw/miso/rt_hourly_lmp.parquet")
+
+    empty_tile = (
+        "<div class='label'>Yesterday's Results</div>"
+        "<div class='value' style='font-size:1.05rem;'>Pending</div>"
+        "<div class='sub'>First settled day arrives after tomorrow · <span class='btn-link'>Details ▸</span></div>"
+    )
+    empty_modal = (
+        "<div class='modal-title'>Yesterday's Results</div>"
+        "<div class='meta' style='margin-top:8px;'>No fully settled DA+RT operating day yet. "
+        "Once MISO publishes Real-Time prices for the first logged day (starting with <b>2026-12-24</b>), "
+        "this view will show every Model A and Challenger bid, its realized P&amp;L, and why it won or lost.</div>"
+    )
+
+    if not (chal_log_path.exists() and da_path.exists() and rt_path.exists()):
+        return empty_tile, empty_modal, "Pending"
+
+    clog = pd.read_parquet(chal_log_path)
+    if clog.empty:
+        return empty_tile, empty_modal, "Pending"
+    clog["interval_start_utc"] = pd.to_datetime(clog["interval_start_utc"], utc=True)
+
+    da = pd.read_parquet(da_path)
+    da["interval_start_utc"] = pd.to_datetime(da["Interval Start"], utc=True)
+    rt = pd.read_parquet(rt_path)
+    rt["interval_start_utc"] = pd.to_datetime(rt["Interval Start"], utc=True)
+    m = clog.merge(da[["interval_start_utc", "LMP"]].rename(columns={"LMP": "actual_da"}).drop_duplicates("interval_start_utc", keep="last"), on="interval_start_utc", how="left")
+    m = m.merge(rt[["interval_start_utc", "LMP"]].rename(columns={"LMP": "actual_rt"}).drop_duplicates("interval_start_utc", keep="last"), on="interval_start_utc", how="left")
+
+    settled_dates = [
+        d for d in sorted(m["operating_date"].unique(), reverse=True)
+        if m.loc[m["operating_date"] == d, ["actual_da", "actual_rt"]].notna().all().all()
+    ]
+    if not settled_dates:
+        return empty_tile, empty_modal, "Pending"
+
+    yd = str(settled_dates[0])
+    grp = m[m["operating_date"] == yd].sort_values("est_he")
+
+    summaries: dict[str, tuple[float, float, str]] = {}
+    sections: list[str] = []
+    for key, label, mw_c, sp_c, pill_cls in [
+        ("a", "Model A (Base)", "a_mw", "a_spread_p50", "pill-a"),
+        ("c", "Challenger (Wind+Gas)", "ens_mw", "ens_spread_p50", "pill-c"),
+    ]:
+        mw_arr = grp[mw_c].to_numpy(dtype=float)
+        sp_act = (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float)
+        net_arr = mw_arr * sp_act - np.abs(mw_arr) * FEE_PER_MWH
+        tot = float(net_arr.sum())
+        notional = float(np.sum(np.abs(mw_arr) * grp["actual_da"].to_numpy(dtype=float)))
+        roi = (tot / notional * 100.0) if notional > 0 else 0.0
+        col = "#10b981" if tot >= 0 else "#ef4444"
+        summaries[key] = (tot, roi, col)
+
+        trs: list[str] = []
+        for _, hr in grp.iterrows():
+            mw_v = float(hr[mw_c])
+            if mw_v == 0:
+                continue
+            side = "INC" if mw_v > 0 else "DEC"
+            pos_tag = "<span class='tag-buy'>INC</span>" if side == "INC" else "<span style='color:#60a5fa; font-family:JetBrains Mono,monospace; font-weight:600;'>DEC</span>"
+            ada, art = float(hr["actual_da"]), float(hr["actual_rt"])
+            psp = float(hr[sp_c])
+            pnl_v = mw_v * (ada - art) - abs(mw_v) * FEE_PER_MWH
+            pcls = "pos" if pnl_v >= 0 else "neg"
+            why = _outcome_reason(side, psp, ada, art, pnl_v)
+            tw = _format_ct_window(str(hr.get("interval_start_ct", "")), int(hr["est_he"]))
+            trs.append(
+                f"<tr><td style='white-space:nowrap;'>{tw}</td><td>{pos_tag}</td>"
+                f"<td>${ada:.2f} / ${art:.2f}</td><td class='{pcls}'>${pnl_v:+,.2f}</td>"
+                f"<td style='color:#cbd5e1;'>{why}</td></tr>"
+            )
+        sections.append(
+            f"<div style='margin-top:14px;'>"
+            f"<div style='margin-bottom:6px;'><span class='pill {pill_cls}'>{label}</span> · "
+            f"<span class='mono' style='color:{col}; font-weight:600;'>${tot:+,.2f} ({roi:+.1f}% on notional)</span></div>"
+            f"<div class='scroll-x'><table><thead><tr><th>Window</th><th>Side</th><th>DA / RT</th><th>Net P&amp;L</th><th>Why It Made / Lost Money</th></tr></thead>"
+            f"<tbody>{''.join(trs) or '<tr><td colspan=\"5\">No bids placed.</td></tr>'}</tbody></table></div></div>"
+        )
+
+    a_tot, a_roi, a_col = summaries["a"]
+    c_tot, c_roi, c_col = summaries["c"]
+    tile_html = (
+        f"<div class='label'>Yesterday ({yd})</div>"
+        f"<div class='mono' style='margin-top:5px; font-size:0.86rem; line-height:1.55;'>"
+        f"<div><span class='pill-a'>A:</span> <b style='color:{a_col};'>${a_tot:+,.2f}</b> <span class='muted'>({a_roi:+.1f}%)</span></div>"
+        f"<div><span class='pill-c'>C:</span> <b style='color:{c_col};'>${c_tot:+,.2f}</b> <span class='muted'>({c_roi:+.1f}%)</span></div>"
+        f"</div>"
+        f"<div class='sub'><span class='btn-link'>Inspect results ▸</span></div>"
+    )
+    modal_html = (
+        f"<div class='modal-title'>Settled Results — {yd} (MISO MINN.HUB)</div>"
+        f"<div class='meta' style='margin-top:2px;'>Realized profit/loss per hourly bid · $0.50/MWh fee included · ROI vs. DA notional</div>"
+        + "".join(sections)
+    )
+    return tile_html, modal_html, yd
+
+
 def _build_ledger_rows(reports_dir: Path) -> str:
     chal_log_path = reports_dir / "challenger_log.parquet"
     da_path = Path("data/raw/miso/da_hourly_lmp.parquet")
@@ -271,6 +384,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             inc_count = int((fc["bid_side"] == "INC").sum())
 
     ledger_rows_html = _build_ledger_rows(reports_dir)
+    yd_tile_html, yd_modal_html, _ = _build_yesterday_modal(reports_dir)
 
     # Build compact alerts & headlines HTML
     alert_html = "".join(
@@ -534,6 +648,23 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     }}
     details.drawer > summary::-webkit-details-marker {{ display: none; }}
     details.drawer[open] > summary {{ margin-bottom: 10px; }}
+    .kpi-click {{ cursor: pointer; transition: background 0.12s ease; }}
+    .kpi-click:hover {{ background: #1a202c; }}
+    .modal-bg {{
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(5, 8, 13, 0.8); padding: 24px 16px; overflow-y: auto;
+    }}
+    .modal-bg.open {{ display: flex; align-items: flex-start; justify-content: center; }}
+    .modal-box {{
+      width: 100%; max-width: 880px; background: #131722;
+      border: 1px solid #2a3140; border-radius: 3px; padding: 18px 20px; position: relative;
+    }}
+    .modal-title {{ font-size: 0.95rem; font-weight: 600; color: #f3f4f6; text-transform: uppercase; letter-spacing: 0.04em; }}
+    .modal-close {{
+      position: absolute; top: 12px; right: 14px; background: none; border: 1px solid #2a3140;
+      color: #9ca3af; font-size: 0.9rem; cursor: pointer; border-radius: 3px; padding: 2px 8px;
+    }}
+    .modal-close:hover {{ color: #f3f4f6; border-color: #60a5fa; }}
     footer {{ color: #4b5563; font-size: 0.72rem; text-align: center; margin-top: 16px; letter-spacing: 0.02em; }}
   </style>
 </head>
@@ -580,6 +711,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <div class="value">${comp_m['mae']:.2f} MAE</div>
         <div class="sub">80% Cov: {comp_m['coverage_80']*100:.1f}% · SpikeRec: {comp_m['spike_recall']*100:.1f}%</div>
       </div>
+      <div class="kpi kpi-click" onclick="openYdModal()" title="Click to inspect yesterday's settled bids">
+        {yd_tile_html}
+      </div>
     </div>
 
     <div class="card">
@@ -615,7 +749,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     <div class="card">
       <h3>Paper-Trade Profit &amp; Loss (Click any row to inspect hourly bids &amp; rationale)</h3>
       <div class="meta" style="margin-bottom: 10px;">
-        Two rows per day for clean comparison · 1 MW INC bids · $0.50/MWh fee included
+        Two rows per day for clean comparison · 1 MW INC/DEC bids · $0.50/MWh fee included
       </div>
       <div class="scroll-x">
         <table>
@@ -667,7 +801,16 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
     <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 13:00 UTC via GitHub Actions</footer>
   </div>
+  <div class="modal-bg" id="yd-modal" onclick="if(event.target===this)closeYdModal()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeYdModal()">✕</button>
+      {yd_modal_html}
+    </div>
+  </div>
   <script>
+    function openYdModal() {{ document.getElementById('yd-modal').classList.add('open'); }}
+    function closeYdModal() {{ document.getElementById('yd-modal').classList.remove('open'); }}
+    document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeYdModal(); }});
     function toggleDetail(idx) {{
       const row = document.getElementById('det-' + idx);
       const lbl = document.getElementById('lbl-' + idx);
