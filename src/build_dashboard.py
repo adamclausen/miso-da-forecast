@@ -216,6 +216,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     chal = json.loads(chal_path.read_text()) if chal_path.exists() else {}
     news_path = reports_dir / "headlines.json"
     news = json.loads(news_path.read_text()) if news_path.exists() else {"alerts": [], "headlines": []}
+    brief_path = reports_dir / "risk_brief.json"
+    brief = json.loads(brief_path.read_text()) if brief_path.exists() else {}
 
     latest_csv = _latest_forecast_csv(reports_dir)
     fc = pd.read_csv(latest_csv) if latest_csv else pd.DataFrame()
@@ -247,6 +249,20 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     )
     if not hl_html:
         hl_html = "<li style='color:#94a3b8; font-size:0.85rem;'>No recent headlines fetched yet.</li>"
+
+    b_level = str(brief.get("level", "GREEN")).upper()
+    b_styles = {
+        "RED": ("rgba(239,68,68,0.2)", "#ef4444"),
+        "AMBER": ("rgba(245,158,11,0.18)", "#f59e0b"),
+        "GREEN": ("rgba(16,185,129,0.14)", "#10b981"),
+    }
+    b_bg, b_border = b_styles.get(b_level, b_styles["GREEN"])
+    brief_html = (
+        f"<div style='padding:10px 14px; border-radius:8px; margin-bottom:16px; background:{b_bg}; border:1px solid {b_border}; font-size:0.88rem;'>"
+        f"<b>Daily Risk Brief [{b_level}]:</b> {brief.get('summary', 'No brief generated yet.')}"
+        f" <span style='color:#94a3b8; font-size:0.76rem;'>({brief.get('source', '')})</span></div>"
+        if brief else ""
+    )
 
     # Chart 1: Latest 24-hour forecast curve
     fig_fc = go.Figure()
@@ -464,6 +480,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <div class="meta">Updated {updated_utc} · Last model check: {last_retrain}</div>
     </header>
     <div class="banner">{drift_msg}</div>
+    {brief_html}
     <div class="kpis">
       <div class="kpi">
         <div class="label">Live Paper Account (A)</div>

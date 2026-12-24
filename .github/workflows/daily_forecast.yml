@@ -33,13 +33,16 @@ jobs:
           python src/ingest_extras.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --skip-existing
           python src/ingest_news.py
 
-      - name: Rebuild features, score settled forecasts, predict tomorrow, run shadow challenger, update paper ledger & build dashboard
+      - name: Rebuild features, score settled forecasts, predict tomorrow, run shadow challenger, update paper ledger, generate risk brief & build dashboard
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python src/features.py
           python src/score_daily.py
           python src/predict_daily.py --offline
           python src/shadow_challenger.py --mode run
           python src/paper_trade_live.py
+          python src/ai_risk_brief.py
           python src/build_dashboard.py
 
       - name: Commit & push updated data and dashboard

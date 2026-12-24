@@ -1,0 +1,112 @@
+"""Generate a concise 2-3 sentence Daily Risk Brief from NWS alerts, headlines, and tomorrow's bids.
+
+Uses Gemini (`gemini-2.5-flash`) when `GEMINI_API_KEY` is set (~500-800 tokens/day).
+Falls back cleanly to a deterministic rule-based summary if no key is configured,
+so the daily GitHub Actions workflow and dashboard never break.
+
+Output:
+  reports/risk_brief.json
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+HEADLINES_PATH = Path("reports/headlines.json")
+CHAL_SUM_PATH = Path("reports/challenger_summary.json")
+OUT_PATH = Path("reports/risk_brief.json")
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+
+logger = logging.getLogger(__name__)
+
+
+def _fallback_brief(news: dict, chal: dict) -> dict:
+    alerts = news.get("alerts", [])
+    headlines = news.get("headlines", [])
+    a_hrs = chal.get("model_a", {}).get("active_hrs_latest", 0)
+    c_hrs = chal.get("challenger", {}).get("active_hrs_latest", 0)
+    latest_d = chal.get("latest_date", "tomorrow")
+
+    severe = [a for a in alerts if str(a.get("severity", "")).lower() in ("severe", "extreme")]
+    risk_keywords = ("blizzard", "outage", "emergency", "freeze", "coal plant", "max gen", "polar vortex", "spike")
+    flagged = [h["title"] for h in headlines if any(k in h.get("title", "").lower() for k in risk_keywords)]
+
+    if severe or len(flagged) >= 2:
+        level = "AMBER"
+        lead = severe[0]["event"] if severe else "multiple grid/weather risk headlines"
+        summary = (
+            f"Elevated caution for {latest_d}: {lead} active in Twin Cities/region "
+            f"({len(flagged)} risk-flagged headlines). Models still favor light evening INC bids "
+            f"(Model A: {a_hrs} hrs, Challenger: {c_hrs} hrs)—monitor for unexpected outages or congestion."
+        )
+    else:
+        level = "GREEN"
+        summary = (
+            f"No severe regional alerts flagged for {latest_d}. "
+            f"Model A proposes {a_hrs} INC hrs and Challenger proposes {c_hrs} INC hrs under normal risk conditions."
+        )
+    return {"level": level, "source": "rule-based (add GEMINI_API_KEY secret for AI brief)", "summary": summary}
+
+
+def _call_gemini(api_key: str, news: dict, chal: dict) -> dict | None:
+    alerts_txt = "\n".join(f"- [{a.get('severity')}] {a.get('headline')}" for a in news.get("alerts", [])) or "None"
+    hl_txt = "\n".join(f"- [{h.get('category')}] {h.get('title')}" for h in news.get("headlines", [])) or "None"
+    prompt = (
+        "You are a concise power-market risk assistant for MISO MINN.HUB (Minneapolis/St. Paul) "
+        "virtual Day-Ahead INC trading. Given today's active NWS alerts, headlines, and tomorrow's "
+        "proposed paper bids, reply with strict JSON: {\"level\": \"GREEN\"|\"AMBER\"|\"RED\", "
+        "\"summary\": \"<2 short plain-English sentences focusing ONLY on tail/outage/weather risks>\"}.\n\n"
+        f"Latest Target Date: {chal.get('latest_date')}\n"
+        f"Model A INC hrs: {chal.get('model_a', {}).get('active_hrs_latest')} | "
+        f"Challenger INC hrs: {chal.get('challenger', {}).get('active_hrs_latest')}\n"
+        f"NWS Alerts:\n{alerts_txt}\n\nHeadlines:\n{hl_txt}"
+    )
+    try:
+        r = requests.post(
+            GEMINI_URL,
+            params={"key": api_key},
+            json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+            },
+            timeout=25,
+        )
+        r.raise_for_status()
+        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text)
+        level = str(parsed.get("level", "AMBER")).upper()
+        if level not in ("GREEN", "AMBER", "RED"):
+            level = "AMBER"
+        return {"level": level, "source": "gemini-2.5-flash", "summary": str(parsed.get("summary", "")).strip()}
+    except Exception as exc:
+        logger.warning("Gemini API brief failed, using fallback: %s", exc)
+        return None
+
+
+def generate_risk_brief() -> dict:
+    news = json.loads(HEADLINES_PATH.read_text()) if HEADLINES_PATH.exists() else {"alerts": [], "headlines": []}
+    chal = json.loads(CHAL_SUM_PATH.read_text()) if CHAL_SUM_PATH.exists() else {}
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    result = _call_gemini(api_key, news, chal) if api_key else None
+    if result is None:
+        result = _fallback_brief(news, chal)
+
+    result["generated_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUT_PATH.write_text(json.dumps(result, indent=2) + "\n")
+    logger.info("Saved risk brief (%s, %s) -> %s", result["level"], result["source"], OUT_PATH)
+    return result
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
+    generate_risk_brief()
