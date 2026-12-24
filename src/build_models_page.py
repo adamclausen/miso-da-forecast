@@ -226,7 +226,18 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
     .b-dec {{ color: #60a5fa; background: rgba(59,130,246,0.12); border: 1px solid #3b82f6; }}
     .b-skip {{ color: #f59e0b; background: rgba(245,158,11,0.12); border: 1px solid #f59e0b; }}
     .muted {{ color: #6b7280; font-size: 0.78rem; }}
-    .toc {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }}
+    a.term {{
+      color: #93c5fd; text-decoration: none;
+      border-bottom: 1px dotted rgba(147, 197, 253, 0.55);
+    }}
+    a.term:hover {{ color: #bfdbfe; border-bottom-style: solid; }}
+    .ctrl-row {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; justify-content: space-between; }}
+    .mini-btn {{
+      background: #131722; border: 1px solid #2a3140; color: #9ca3af; border-radius: 3px;
+      padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; cursor: pointer;
+    }}
+    .mini-btn:hover {{ color: #f3f4f6; border-color: #3b82f6; }}
+    .toc {{ display: flex; flex-wrap: wrap; gap: 8px; }}
     .toc a {{
       font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; color: #9ca3af;
       background: #131722; border: 1px solid #232a36; border-radius: 3px; padding: 4px 10px;
@@ -247,13 +258,20 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
       <a class="back-btn" href="./index.html">← Back to Live Dashboard</a>
     </header>
 
-    <div class="toc">
-      <a href="#big-picture">1. Why Probabilities?</a>
-      <a href="#three-layers">2. The 3 Models</a>
-      <a href="#decision-engine">3. Trade Simulator</a>
-      <a href="#vol-sizing">4. Volatility Sizing</a>
-      <a href="#compare">5. A vs D vs Ensemble</a>
-      <a href="#leakage">6. Anti-Leakage &amp; Limits</a>
+    <div class="ctrl-row">
+      <div class="toc">
+        <a href="#big-picture">1. Why Probabilities?</a>
+        <a href="#three-layers">2. The 3 Models</a>
+        <a href="#decision-engine">3. Trade Simulator</a>
+        <a href="#vol-sizing">4. Volatility Sizing</a>
+        <a href="#compare">5. A vs D vs Ensemble</a>
+        <a href="#metrics">6. Risk Metrics &amp; Tested Ideas</a>
+        <a href="#glossary">7. Math Glossary</a>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="mini-btn" onclick="toggleAllMath(true)">Expand all math</button>
+        <button class="mini-btn" onclick="toggleAllMath(false)">Collapse all</button>
+      </div>
     </div>
 
     <!-- 1. BIG PICTURE -->
@@ -273,7 +291,7 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
         <summary>▸ Under the Hood (Exact Payoff &amp; Skewness)</summary>
         For an hourly virtual bid of signed size <code>q</code> MW (<code>q &gt; 0</code> for INC, <code>q &lt; 0</code> for DEC), net P&amp;L is:
         <code class="eq">PnL = q × (DA_LMP − RT_LMP) − |q| × $0.50/MWh</code>
-        Because the distribution of <code>DA − RT</code> has extreme negative kurtosis/skew (rare RT scarcity blowouts up to ~$6,450/MWh), standard <b>mean-squared-error (MSE)</b> regression gets dragged off-course by outliers. Splitting the problem into <b>median edge</b> (robust to outliers) and <b>tail probability</b> (built to catch outliers) matches the economics of the payoff.
+        Because the distribution of <code>DA − RT</code> has extreme <a class="term" href="https://www.investopedia.com/terms/s/skewness.asp" target="_blank" rel="noopener">negative skewness</a> and <a class="term" href="https://www.investopedia.com/terms/f/fat-tail.asp" target="_blank" rel="noopener">fat tails</a> / <a class="term" href="https://www.investopedia.com/terms/k/kurtosis.asp" target="_blank" rel="noopener">high kurtosis</a> (rare RT scarcity blowouts up to ~$6,450/MWh), standard <a class="term" href="https://www.investopedia.com/terms/m/mean-squared-error.asp" target="_blank" rel="noopener">mean-squared-error (MSE)</a> regression gets dragged off-course by outliers. Splitting the problem into <b>median edge</b> (robust to outliers) and <b>tail probability</b> (built to catch outliers) matches the economics of the payoff.
       </details>
     </section>
 
@@ -297,9 +315,9 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Component Residual Quantile Regression)</summary>
-        We decompose <code>DA_LMP = MEC (Energy) + MCC (Congestion) + MLC (Loss)</code> and fit separate <code>HistGradientBoostingRegressor(loss="quantile")</code> models for each component's 24-hour change:
+        We decompose <a class="term" href="https://en.wikipedia.org/wiki/Electricity_market#Locational_marginal_pricing" target="_blank" rel="noopener"><code>DA_LMP = MEC (Energy) + MCC (Congestion) + MLC (Loss)</code></a> and fit separate <a class="term" href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener"><code>HistGradientBoostingRegressor</code></a> models for each component's 24-hour <a class="term" href="https://otexts.com/fpp3/stationarity.html" target="_blank" rel="noopener">differenced residual</a>:
         <code class="eq">Δy_k = y_k(t) − y_k(t − 24h) &nbsp;&nbsp;for k ∈ {{MEC, MCC, MLC}}</code>
-        Predicting residuals removes the classic tree-model "ceiling" (trees cannot predict values higher than training history, which broke during the Jan 2026 polar vortex). Out-of-sample (540 days): <b>$10.32 MAE</b>, <b>81.8% P10–P90 coverage</b> (target 80%).
+        Predicting residuals removes the classic tree-model "ceiling" (trees cannot predict values higher than training history, which broke during the Jan 2026 polar vortex). Out-of-sample (540 days): <b>$10.32 <a class="term" href="https://www.investopedia.com/terms/m/mean-absolute-error.asp" target="_blank" rel="noopener">MAE</a></b>, <b>81.8% P10–P90 coverage</b> (target 80%).
       </details>
 
       <h3>Layer B — Spread Median &amp; Range (<code>spread_p50</code>, <code>p10</code>, <code>p90</code>)</h3>
@@ -309,9 +327,12 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Pinball / Quantile Loss)</summary>
-        Each model minimizes asymmetric pinball loss for quantile <code>τ ∈ {{0.10, 0.50, 0.90}}</code>:
+        Each model minimizes asymmetric <a class="term" href="https://en.wikipedia.org/wiki/Quantile_regression" target="_blank" rel="noopener">quantile (pinball) loss</a> for quantile <code>τ ∈ {{0.10, 0.50, 0.90}}</code>:
         <code class="eq">L_τ(y, ŷ) = τ·max(y − ŷ, 0) + (1 − τ)·max(ŷ − y, 0)</code>
-        At <code>τ = 0.50</code>, this simplifies to <b>Mean Absolute Error (MAE)</b>—meaning a $6,000 error pulls the prediction no harder than a $60 error in gradient magnitude. That robustness is why <code>p50</code> cleanly tracks typical hourly edge while intentionally ignoring rare spikes.
+        At <code>τ = 0.50</code>, this simplifies to <b><a class="term" href="https://www.investopedia.com/terms/m/mean-absolute-error.asp" target="_blank" rel="noopener">Mean Absolute Error (MAE)</a></b>—meaning a $6,000 error pulls the <a class="term" href="https://www.investopedia.com/terms/m/median.asp" target="_blank" rel="noopener">median</a> prediction no harder than a $60 error in gradient magnitude. That robustness is why <code>p50</code> cleanly tracks typical hourly edge while intentionally ignoring rare spikes.
+        <code class="eq"># Exact tree hyperparameters (prevents overfitting):
+max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
+min_samples_leaf=50, l2_regularization=10.0, max_features=0.8</code>
       </details>
 
       <h3>Layer C — Tail-Risk Classifier (<code>spike_prob</code>)</h3>
@@ -321,10 +342,11 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Binary Tail Classifier &amp; AUC)</summary>
-        We train a regularized <code>HistGradientBoostingClassifier</code> (log-loss) on the binary target:
-        <code class="eq">z = 1 if |DA_LMP − RT_LMP| &gt; $100/MWh else 0</code>
-        The output is <code>P(z = 1 | X)</code>. Out-of-sample AUC is <b>0.829–0.835</b> (meaning ~83% of the time, it assigns a higher risk score to a real blowout hour than a calm hour). Notice it is <i>symmetric</i> (flags huge moves in either direction).
-        <br><span class="muted">Note: We also tested a linear <code>LogisticRegression</code> classifier that hit 0.895 AUC—but it hurt P&amp;L ($35.7K → $19.4K) because it was <i>too</i> eager to block winning post-spike INC rebound hours! Always validate on P&amp;L/Sharpe, not AUC alone.</span>
+        We train a regularized <a class="term" href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener"><code>HistGradientBoostingClassifier</code></a> using <a class="term" href="https://scikit-learn.org/stable/modules/model_evaluation.html#log-loss" target="_blank" rel="noopener">log-loss (binary cross-entropy)</a> on the binary target:
+        <code class="eq">z = 1 if |DA_LMP − RT_LMP| &gt; $100/MWh else 0
+max_iter=250, learning_rate=0.05, max_leaf_nodes=25, min_samples_leaf=50, l2=10.0</code>
+        The output is <code>P(z = 1 | X)</code>. Out-of-sample <a class="term" href="https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc" target="_blank" rel="noopener">ROC-AUC</a> is <b>0.829–0.835</b> (meaning ~83% of the time, it assigns a higher risk score to a real blowout hour than a calm hour). Notice it is <i>symmetric</i> (flags huge moves in either direction).
+        <br><span class="muted">Note: We also tested a linear <a class="term" href="https://en.wikipedia.org/wiki/Logistic_regression" target="_blank" rel="noopener"><code>LogisticRegression</code></a> classifier that hit 0.895 AUC—but it hurt P&amp;L ($35.7K → $19.4K) because it was <i>too</i> eager to block winning post-spike INC rebound hours! Always validate on P&amp;L/Sharpe, not AUC alone.</span>
       </details>
     </section>
 
@@ -377,9 +399,9 @@ ensemble_mw = dir × clip(D−2_std / $20, 0.50, 1.50)  # Ensemble (AD)</code>
       {_fig_html(fig_reg)}
       <details class="math-box">
         <summary>▸ Under the Hood (Strictly Leak-Free Scaling)</summary>
-        We compute <code>D−2</code> daily spread standard deviation (<code>σ_D−2 = std(DA − RT)</code> on operating day <code>D − 2</code>, published 48h+ before delivery so zero leakage is possible):
+        We compute <code>D−2</code> daily spread <a class="term" href="https://www.investopedia.com/terms/s/standarddeviation.asp" target="_blank" rel="noopener">standard deviation</a> (<code>σ_D−2 = std(DA − RT)</code> on operating day <code>D − 2</code>, published 48h+ before delivery so zero <a class="term" href="https://www.investopedia.com/terms/l/lookaheadbias.asp" target="_blank" rel="noopener">look-ahead bias</a> is possible)—an approach inspired by <a class="term" href="https://www.investopedia.com/terms/k/kellycriterion.asp" target="_blank" rel="noopener">Kelly Criterion</a> / volatility-scaled sizing:
         <code class="eq">vol_mult = clip(σ_D−2 / 20.0, 0.50, 1.50)</code>
-        Across our 540-day OOS test, this uses <b>less average capital</b> (<code>0.66 MW</code> vs. <code>0.70 MW</code> flat) while lifting Net P&amp;L from <b>+$35,693 → +$52,524</b>, Sharpe from <b>2.03 → 2.26</b>, and trimming Max Drawdown from <b>&minus;$7,029 → &minus;$6,950</b>. It holds up across every cutoff tested, in 2025, 2026, and <i>without</i> Jan 2026.
+        Across our 540-day OOS test, this uses <b>less average capital</b> (<code>0.66 MW</code> vs. <code>0.70 MW</code> flat) while lifting Net P&amp;L from <b>+$35,693 → +$52,524</b>, <a class="term" href="https://www.investopedia.com/terms/s/sharperatio.asp" target="_blank" rel="noopener">Sharpe</a> from <b>2.03 → 2.26</b>, and trimming <a class="term" href="https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp" target="_blank" rel="noopener">Max Drawdown</a> from <b>&minus;$7,029 → &minus;$6,950</b>. It holds up across every cutoff tested, in 2025, 2026, and <i>without</i> Jan 2026.
       </details>
     </section>
 
@@ -406,23 +428,88 @@ ensemble_mw = dir × clip(D−2_std / $20, 0.50, 1.50)  # Ensemble (AD)</code>
           <p class="muted"><b>Why no B or C?</b> Adding extra wind-ratio (<code>B</code>) and lagged Henry Hub gas (<code>C</code>) models degraded Sharpe from 2.03 → 1.52.<br><b>540d OOS:</b> +$52,524 · Sharpe 2.26 · DD &minus;$6,950</p>
         </div>
       </div>
+      <details class="math-box">
+        <summary>▸ Under the Hood (Exact Ensemble Equations &amp; Model D's +11 Features)</summary>
+        <code class="eq">p50_ens   = 0.5 × p50_A   + 0.5 × p50_D
+spike_ens = 0.5 × spike_A + 0.5 × spike_D
+ens_mw    = dir(p50_ens, spike_ens) × clip(σ_D−2 / 20.0, 0.50, 1.50)</code>
+        <b>Exact +11 features added in Model D (from MISO <code>MOM</code>):</b>
+        <ul style="margin:6px 0 0 18px; padding:0;">
+          <li><b>Solar (3):</b> <code>sf_north_mw</code>, <code>sf_miso_mw</code>, <code>sf_north_ramp_1h</code></li>
+          <li><b>Outages (8):</b> North &amp; MISO <code>Planned</code>, <code>Forced</code>, <code>Unplanned</code>, and <code>Derated Outages MW</code> (strictly <code>Publish Time &lt;= cutoff_utc</code>)</li>
+        </ul>
+      </details>
       <div style="margin-top:12px;" class="muted">
         <b>Situational layer (NOT fed into ML):</b> NWS Twin Cities alerts + FERC-mandated <b>Northern Natural Gas (NNG) Critical Notices / OFOs</b> + targeted MN/MISO/Gas headlines are summarized daily by Gemini Flash into the dashboard's <code>GREEN / AMBER / RED</code> Risk Brief for human oversight.
       </div>
     </section>
 
-    <!-- 6. ANTI-LEAKAGE & LIMITS -->
-    <section class="card" id="leakage">
-      <h2>6. Anti-Leakage Discipline &amp; Honest Limits</h2>
+    <!-- 6. RISK METRICS, TESTED IDEAS & ANTI-LEAKAGE -->
+    <section class="card" id="metrics">
+      <h2>6. Performance Metrics, Rejected Experiments &amp; Anti-Leakage</h2>
+      <details class="math-box" open>
+        <summary>▸ How We Score Risk-Adjusted Performance (Power Trades 365 Days/Yr)</summary>
+        <code class="eq">Sharpe = (mean(daily_PnL) / std(daily_PnL)) × √365
+MaxDD  = min(cumulative_PnL − running_peak_PnL)
+Calmar = total_PnL / |MaxDD|</code>
+        <span class="muted">Note: Stock markets annualize with <code>√252</code> trading days; electricity runs 24/7/365, so we use <code>√365</code>. See <a class="term" href="https://www.investopedia.com/terms/s/sharperatio.asp" target="_blank" rel="noopener">Sharpe Ratio</a>, <a class="term" href="https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp" target="_blank" rel="noopener">Maximum Drawdown</a>, and <a class="term" href="https://www.investopedia.com/terms/c/calmarratio.asp" target="_blank" rel="noopener">Calmar Ratio</a>.</span>
+      </details>
+
+      <h3>Every Major Strategy We Tested &amp; Why We Kept or Rejected It (540 OOS Days)</h3>
+      <div style="overflow-x:auto; margin-bottom:14px;">
+        <table>
+          <thead><tr><th>Model / Idea</th><th>Net P&amp;L</th><th>Sharpe</th><th>MaxDD</th><th>Verdict</th></tr></thead>
+          <tbody>
+            <tr><td><b>Ensemble (AD · Vol-Sized)</b></td><td class="mono" style="color:#10b981;">+$52,524</td><td class="mono">2.26</td><td class="mono">&minus;$6,950</td><td><b>LIVE</b> — best balance</td></tr>
+            <tr><td><b>Model D (Solar+Outages)</b></td><td class="mono">+$36,191</td><td class="mono">2.02</td><td class="mono">&minus;$7,131</td><td><b>LIVE</b> — flat 1 MW benchmark</td></tr>
+            <tr><td><b>Ensemble (AD · Flat 1 MW)</b></td><td class="mono">+$35,693</td><td class="mono">2.03</td><td class="mono">&minus;$7,029</td><td>Superseded by Vol-Sized AD</td></tr>
+            <tr><td><b>Model A (Base)</b></td><td class="mono">+$31,720</td><td class="mono">1.83</td><td class="mono">&minus;$7,018</td><td><b>LIVE</b> — flat 1 MW baseline</td></tr>
+            <tr><td>Always INC (no filters)</td><td class="mono">+$22,338</td><td class="mono">0.90</td><td class="mono">&minus;$16,975</td><td>Benchmark line (grey)</td></tr>
+            <tr><td>Old Ensemble (ABCD)</td><td class="mono">+$27,110</td><td class="mono">1.52</td><td class="mono">&minus;$10,878</td><td>Replaced — B &amp; C added noise</td></tr>
+            <tr><td>B_wind_netload (solo)</td><td class="mono">+$18,258</td><td class="mono">0.88</td><td class="mono">&minus;$11,347</td><td>Rejected — hit by Sep 17 spike</td></tr>
+            <tr><td>C_gas_heatrate (solo)</td><td class="mono">+$15,689</td><td class="mono">0.69</td><td class="mono">&minus;$15,594</td><td>Rejected — lagged D−2 gas noise</td></tr>
+            <tr><td>4 compact gas proxies (AD + gas)</td><td class="mono">+$24,214</td><td class="mono">1.23</td><td class="mono">&minus;$14,594</td><td>Rejected — doubled MaxDD</td></tr>
+            <tr><td>ILLINOIS.HUB spread (G)</td><td class="mono">+$17,458</td><td class="mono">0.81</td><td class="mono">&minus;$13,030</td><td>Rejected — missed Sep 17 spike</td></tr>
+            <tr><td>Tree p50 + LogReg spike veto</td><td class="mono">+$19,437</td><td class="mono">1.50</td><td class="mono">&minus;$7,027</td><td>Rejected — blocked winning INCs</td></tr>
+            <tr><td>WxStress forced DEC override</td><td class="mono">+$29,348</td><td class="mono">1.80</td><td class="mono">&minus;$7,023</td><td>Rejected — no extra edge</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Anti-Leakage Checks &amp; Honest Limits</h3>
       <table>
         <thead><tr><th>Check / Limit</th><th>What It Means in Plain English</th></tr></thead>
         <tbody>
-          <tr><td><b>Strict 09:30 AM CT Cutoff</b></td><td>Every forecast for tomorrow only uses data published <i>before</i> MISO's Day-Ahead bid deadline today—never peeking at tomorrow's prices.</td></tr>
+          <tr><td><b>Strict 09:30 AM CT Cutoff</b></td><td>Every forecast for tomorrow only uses data published <i>before</i> MISO's Day-Ahead bid deadline today—zero <a class="term" href="https://www.investopedia.com/terms/l/lookaheadbias.asp" target="_blank" rel="noopener">look-ahead bias</a>.</td></tr>
           <tr><td><b>48-Hour RT Lag</b></td><td>Because yesterday's Real-Time prices aren't settled when bids lock, RT/spread features are strictly shifted by &ge; 48 hours.</td></tr>
-          <tr><td><b>Expanding-Window CV</b></td><td>Our 540-day backtest simulates 18 consecutive unseen months—each month is predicted by a model trained <i>only</i> on earlier months.</td></tr>
+          <tr><td><b>Expanding-Window CV</b></td><td>Our 540-day backtest simulates 18 consecutive unseen months (<a class="term" href="https://en.wikipedia.org/wiki/Cross-validation_(statistics)#Time-series_cross-validation" target="_blank" rel="noopener">time-series cross-validation</a>)—each month is predicted only from earlier months.</td></tr>
           <tr><td><b>Concentrated Tail Events</b></td><td>Only ~2 years of history exist (1–2 polar vortexes). Jan 2026 alone generated over half of total profit—we always verify improvements <code>ex-Jan-2026</code> too.</td></tr>
           <tr><td><b>Paper Trading Friction</b></td><td>Assumes fills at published DA LMP with a $0.50/MWh fee. Real trading adds collateral/margin scaling during $400–$665/MWh clears and RSG charges.</td></tr>
-          <tr><td><b>What We Tested &amp; Rejected</b></td><td>Lagged Henry Hub gas proxies (<code>FRED DHHNGSP</code>), <code>ILLINOIS.HUB</code> spreads, redundant wind-ratio sub-models (<code>B</code>), and forced weather-day DEC overrides—all lowered out-of-sample Sharpe or P&amp;L.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 7. GLOSSARY -->
+    <section class="card" id="glossary">
+      <h2>7. Quick Math &amp; Trading Terms Glossary (External Explainers)</h2>
+      <table>
+        <thead><tr><th>Term</th><th>Plain-English One-Liner</th><th>Deep-Dive Link</th></tr></thead>
+        <tbody>
+          <tr><td><b>LMP (MEC + MCC + MLC)</b></td><td>Wholesale electricity price = Energy + Congestion + Transmission Losses.</td><td><a class="term" href="https://en.wikipedia.org/wiki/Electricity_market#Locational_marginal_pricing" target="_blank" rel="noopener">Wikipedia: LMP ↗</a></td></tr>
+          <tr><td><b>Quantile / Pinball Loss</b></td><td>Predicts a percentile (like the 50th / median) so outliers don't hijack forecasts.</td><td><a class="term" href="https://en.wikipedia.org/wiki/Quantile_regression" target="_blank" rel="noopener">Wikipedia: Quantile Reg. ↗</a></td></tr>
+          <tr><td><b>Gradient-Boosted Trees</b></td><td>Builds hundreds of small decision trees sequentially, each fixing the last one's errors.</td><td><a class="term" href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener">scikit-learn Guide ↗</a></td></tr>
+          <tr><td><b>MAE vs. MSE</b></td><td>MAE weights all errors linearly (robust); MSE squares them (sensitive to spikes).</td><td><a class="term" href="https://www.investopedia.com/terms/m/mean-absolute-error.asp" target="_blank" rel="noopener">Investopedia: MAE ↗</a></td></tr>
+          <tr><td><b>Log-Loss (Cross-Entropy)</b></td><td>Scores probability predictions (0–100%), heavily penalizing confident wrong calls.</td><td><a class="term" href="https://scikit-learn.org/stable/modules/model_evaluation.html#log-loss" target="_blank" rel="noopener">scikit-learn: Log-Loss ↗</a></td></tr>
+          <tr><td><b>ROC-AUC</b></td><td>Odds a classifier ranks a real spike higher than a normal hour (0.5 = coin flip, 1.0 = perfect).</td><td><a class="term" href="https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc" target="_blank" rel="noopener">Google ML: ROC &amp; AUC ↗</a></td></tr>
+          <tr><td><b>Fat Tails &amp; Skewness</b></td><td>Extreme events happen far more often than a normal bell curve predicts.</td><td><a class="term" href="https://www.investopedia.com/terms/f/fat-tail.asp" target="_blank" rel="noopener">Investopedia: Fat Tail ↗</a></td></tr>
+          <tr><td><b>Sharpe Ratio</b></td><td>Return earned per unit of daily volatility—measures "smoothness" of profits.</td><td><a class="term" href="https://www.investopedia.com/terms/s/sharperatio.asp" target="_blank" rel="noopener">Investopedia: Sharpe ↗</a></td></tr>
+          <tr><td><b>Maximum Drawdown</b></td><td>Largest peak-to-trough drop in account equity over the test window.</td><td><a class="term" href="https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp" target="_blank" rel="noopener">Investopedia: MaxDD ↗</a></td></tr>
+          <tr><td><b>Calmar Ratio</b></td><td>Total return divided by Max Drawdown—rewards profit relative to worst pain.</td><td><a class="term" href="https://www.investopedia.com/terms/c/calmarratio.asp" target="_blank" rel="noopener">Investopedia: Calmar ↗</a></td></tr>
+          <tr><td><b>Overfitting &amp; L2 Regularization</b></td><td>Preventing a model from memorizing random noise instead of real patterns.</td><td><a class="term" href="https://www.investopedia.com/terms/o/overfitting.asp" target="_blank" rel="noopener">Investopedia: Overfitting ↗</a></td></tr>
+          <tr><td><b>Kelly / Vol-Scaled Sizing</b></td><td>Bet bigger when expected edge is high relative to risk; smaller when edge is thin.</td><td><a class="term" href="https://www.investopedia.com/terms/k/kellycriterion.asp" target="_blank" rel="noopener">Investopedia: Kelly ↗</a></td></tr>
+          <tr><td><b>Look-Ahead Bias</b></td><td>Accidentally letting future information sneak into a historical backtest.</td><td><a class="term" href="https://www.investopedia.com/terms/l/lookaheadbias.asp" target="_blank" rel="noopener">Investopedia: Look-Ahead ↗</a></td></tr>
+          <tr><td><b>Ensemble Averaging</b></td><td>Combining multiple models so individual errors cancel each other out.</td><td><a class="term" href="https://en.wikipedia.org/wiki/Ensemble_learning" target="_blank" rel="noopener">Wikipedia: Ensembles ↗</a></td></tr>
+          <tr><td><b>Residual / Differencing</b></td><td>Forecasting day-over-day <i>changes</i> (<code>Δy</code>) instead of raw price levels.</td><td><a class="term" href="https://otexts.com/fpp3/stationarity.html" target="_blank" rel="noopener">OTexts: Differencing ↗</a></td></tr>
         </tbody>
       </table>
     </section>
@@ -467,6 +554,9 @@ ensemble_mw = dir × clip(D−2_std / $20, 0.50, 1.50)  # Ensemble (AD)</code>
         sz.textContent = '0.00 MW across all 3 models';
         why.textContent = 'Spread sits inside the dead zone (-$5.00 to +$2.00) — not enough margin over fees & noise.';
       }}
+    }}
+    function toggleAllMath(openState) {{
+      document.querySelectorAll('details.math-box').forEach(function(d) {{ d.open = openState; }});
     }}
     updateSim();
     window.addEventListener('load', function() {{
