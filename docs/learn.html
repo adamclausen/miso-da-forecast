@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Learn — Quant &amp; Energy Trading Study Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: #0c0e14; color: #e5e7eb;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13.5px; line-height: 1.6;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 18px 20px 44px; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 10px; border-bottom: 1px solid #1e2430; padding-bottom: 10px; margin-bottom: 12px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; font-weight: 700; color: #f3f4f6; }
+    .meta { color: #788296; font-size: 0.78rem; }
+    .nav-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      padding: 6px 12px; margin-bottom: 16px; background: #111520;
+      border: 1px solid #1e2430; border-radius: 4px; font-size: 0.75rem;
+    }
+    .nav-strip a { color: #9ca3af; text-decoration: none; padding: 2px 7px; border-radius: 3px; font-weight: 500; }
+    .nav-strip a:hover { color: #f3f4f6; background: #1a2130; }
+    .nav-strip a.active { color: #60a5fa; background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); font-weight: 600; }
+    .intro {
+      background: #131826; border: 1px solid #263147; border-left: 3px solid #3b82f6;
+      border-radius: 4px; padding: 12px 16px; margin-bottom: 14px; color: #cbd5e1;
+    }
+    .intro b { color: #f3f4f6; }
+    details.mod {
+      background: #131722; border: 1px solid #1e2430; border-radius: 4px;
+      margin-bottom: 12px; overflow: hidden;
+    }
+    details.mod summary {
+      cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 0.94rem;
+      color: #f3f4f6; list-style: none; display: flex; justify-content: space-between; align-items: center;
+      user-select: none; background: #151a26;
+    }
+    details.mod summary::-webkit-details-marker { display: none; }
+    details.mod summary:hover { background: #1a2030; }
+    details.mod[open] summary { border-bottom: 1px solid #1e2430; }
+    .tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      padding: 2px 7px; border-radius: 3px; color: #93c5fd;
+      background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.3);
+    }
+    .mod-body { padding: 14px 18px; color: #d1d5db; }
+    .mod-body h4 { margin: 14px 0 5px; font-size: 0.85rem; color: #f3f4f6; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mod-body h4:first-child { margin-top: 2px; }
+    .mod-body p { margin: 5px 0 10px; }
+    .mod-body ul { margin: 4px 0 10px; padding-left: 20px; }
+    .mod-body li { margin-bottom: 5px; }
+    code {
+      background: #0f131c; border: 1px solid #242c3d; padding: 1px 5px;
+      border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.8em; color: #93c5fd;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #1f2636; vertical-align: top; }
+    th { color: #788296; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .callout {
+      background: #101521; border: 1px solid #242f45; border-left: 3px solid #f59e0b;
+      border-radius: 4px; padding: 9px 12px; margin: 10px 0; font-size: 0.82rem; color: #e2e8f0;
+    }
+    a.ext { color: #60a5fa; text-decoration: none; border-bottom: 1px dotted rgba(96,165,250,0.45); }
+    a.ext:hover { color: #93c5fd; }
+    footer { color: #4b5563; font-size: 0.74rem; text-align: center; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Quant &amp; Energy Trading — Self-Paced Study Guide</h1>
+        <div class="meta">Built around our MISO <code>MINN.HUB</code> desk · Designed to transfer straight to Natural Gas, Crude Oil &amp; other commodities</div>
+      </div>
+      <div class="meta mono">5 MODULES · ~15 MIN EACH</div>
+    </header>
+
+    <div class="nav-strip mono">
+      <a href="./index.html">Live Cockpit</a>
+      <a href="./research.html">Research Lab</a>
+      <a href="./models.html">Model Guide &amp; Math</a>
+      <a class="active" href="./learn.html">Study Guide</a>
+      <a href="./models.html#evolution">Changelog ▸</a>
+    </div>
+
+    <div class="intro">
+      <b>How to use this page:</b> While our live models sit frozen for 30–60 pre-cutoff days, work through one module at a time.
+      Every concept connects <b>what happened in our actual MISO results</b> to the universal math used on natural gas, crude oil, and systematic trading desks.
+    </div>
+
+    <!-- MODULE 1 -->
+    <details class="mod" open>
+      <summary>
+        <span>Module 1 · Energy &amp; Power Market Physics (Why Prices Behave This Way)</span>
+        <span class="tag">START HERE</span>
+      </summary>
+      <div class="mod-body">
+        <h4>Why Power Is Unlike Any Other Commodity</h4>
+        <p>Electricity cannot be stored cheaply at grid scale. Supply must equal demand <b>every single second</b> across a constrained wire network. When a transmission line saturates, a generator trips, or wind drops suddenly, prices can jump from <code>$20/MWh</code> to <code>$600+/MWh</code>—or drop <b>negative</b> when too much wind is trapped behind a bottleneck.</p>
+        <h4>The Two Markets We Trade</h4>
+        <ul>
+          <li><b>Day-Ahead (DA):</b> Financial clearing market locked the morning before delivery (MISO bids due <code>09:30 CT</code>). Utilities often overpay slightly here for price certainty—creating the classic <code>DA &gt; RT</code> insurance premium.</li>
+          <li><b>Real-Time (RT):</b> The actual physical clearing market settled in 5-minute intervals the next day.</li>
+          <li><b>LMP Components:</b> <code>LMP = MEC (Energy) + MCC (Congestion) + MLC (Losses)</code>. In Minnesota, <code>MCC</code> turns sharply negative during high Plains wind, pulling prices down locally.</li>
+        </ul>
+        <h4>How This Transfers to Other Commodities</h4>
+        <table>
+          <thead><tr><th>Concept</th><th>Power (MISO)</th><th>Natural Gas</th><th>Crude Oil / Products</th></tr></thead>
+          <tbody>
+            <tr><td><b>Storage friction</b></td><td>Almost zero (instant balance)</td><td>Salt caverns &amp; depleted fields (seasonal)</td><td>Tanks, Cushing, floating storage</td></tr>
+            <tr><td><b>Transport bottleneck</b></td><td>Transmission lines (<code>MCC</code>)</td><td>Pipeline capacity (Ventura vs Henry Hub basis)</td><td>Pipelines &amp; tankers (WTI vs Brent)</td></tr>
+            <tr><td><b>Weather shock</b></td><td>Polar vortex, heatwaves, wind lulls</td><td>Heating Degree Days (HDD) &amp; freeze-offs</td><td>Hurricanes (Gulf refinery shutdowns)</td></tr>
+            <tr><td><b>Fuel-to-Power link</b></td><td>Heat Rate (<code>MMBtu/MWh</code>) sets marginal price</td><td>LNG export demand &amp; weekly EIA storage</td><td>Crack spreads (refining margin)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <!-- MODULE 2 -->
+    <details class="mod">
+      <summary>
+        <span>Module 2 · Probabilities, Averages &amp; Fat Tails</span>
+        <span class="tag">MATH INTUITION</span>
+      </summary>
+      <div class="mod-body">
+        <h4>Why Averages Lie in Commodities</h4>
+        <p>If 99 hours have a spread of <code>+$2</code> and 1 hour explodes to <code>−$500</code>, the "average" is <code>−$3.02</code>—which describes <i>neither</i> a normal hour nor the crash. That's a <b>fat-tailed distribution</b>.</p>
+        <ul>
+          <li><b>Median (<code>p50</code>):</b> Our model predicts the <i>middle</i> expected spread, ignoring extreme outliers so calm days aren't distorted by one crash.</li>
+          <li><b>Tail Classifier (<code>spike_prob</code>):</b> A separate yes/no probability estimating whether <code>|DA − RT| &gt; $100</code>. Scored by <b>ROC AUC</b> (<code>0.50</code> = coin flip, <code>1.00</code> = perfect ranking; our live model scores <code>0.835</code>).</li>
+        </ul>
+        <div class="callout">
+          <b>Same pattern in Gas &amp; Oil:</b> Never size a short natural gas winter trade or short crude volatility trade off the mean return. Always separate <i>normal-day expectancy</i> from <i>tail-event probability</i>.
+        </div>
+      </div>
+    </details>
+
+    <!-- MODULE 3 -->
+    <details class="mod">
+      <summary>
+        <span>Module 3 · Risk Metrics, Sizing &amp; Drawdown Control</span>
+        <span class="tag">PORTFOLIO MATH</span>
+      </summary>
+      <div class="mod-body">
+        <h4>The Four Numbers That Actually Matter</h4>
+        <table>
+          <thead><tr><th>Metric</th><th>Plain-English Meaning</th><th>Our Champion (540d)</th></tr></thead>
+          <tbody>
+            <tr><td><b>Net P&amp;L</b></td><td>Total dollars earned after fees.</td><td class="mono">+$44,488</td></tr>
+            <tr><td><b>Sharpe Ratio</b></td><td>Return per unit of daily volatility (<code>mean / std × √365</code>). Higher = smoother ride.</td><td class="mono">1.94</td></tr>
+            <tr><td><b>Max Drawdown</b></td><td>Worst peak-to-trough dollar loss. Tells you the pain you must survive.</td><td class="mono">−$8,217</td></tr>
+            <tr><td><b>Calmar Ratio</b></td><td><code>Net P&amp;L ÷ |MaxDD|</code> — dollars earned per dollar of worst pain.</td><td class="mono">5.41</td></tr>
+          </tbody>
+        </table>
+        <h4>Position Sizing (Why Size Matters as Much as Direction)</h4>
+        <ul>
+          <li><b>Volatility Sizing (Fractional Kelly mindset):</b> When yesterday's known market (<code>D−2</code>) is volatile, utilities pay bigger risk premiums—so our model scales up (up to <code>1.5 MW</code>). On calm days it scales down (<code>0.5 MW</code>).</li>
+          <li><b>Drawdown Brake:</b> If live settled equity drops more than <code>$5,000</code> below its peak, we automatically halve size (<code>0.5×</code>). That simple rule cut worst-case 5% Monte Carlo drawdowns by <b>~28%</b> while preserving most upside.</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- MODULE 4 -->
+    <details class="mod">
+      <summary>
+        <span>Module 4 · How Not to Fool Yourself (The Real Quant Edge)</span>
+        <span class="tag">CRITICAL</span>
+      </summary>
+      <div class="mod-body">
+        <p>Most trading models fail live not because the math is too simple—but because the researcher accidentally fooled themselves during backtesting. Every trap below transfers directly to gas, oil, or stock trading:</p>
+        <ul>
+          <li><b>Look-ahead leakage:</b> Accidentally using data that wouldn't have existed before your order deadline. (We prevent this with strict <code>≥ 48h</code> RT lags and <code>≥ 24h</code> DA lags.)</li>
+          <li><b>Selection bias:</b> Picking a hub/commodity you liked, tuning rules on it, and wondering why it beats neighbors. (We caught this comparing <code>MINN.HUB</code> to <code>IL</code> and <code>IN</code>.)</li>
+          <li><b>Multiple-testing trap:</b> Testing 20 tweaks on the same 540 days until one looks great by pure chance. Fix: keep a strict <b>Promotion Gate</b> and limit tweaks.</li>
+          <li><b>One-event concentration:</b> In our audit, <b>72–88%</b> of every hub's 18-month profit came from <i>one month</i> (Jan 2026 polar vortex). Always inspect results <b>excluding the single best month</b>.</li>
+          <li><b>Paper-to-Live gap:</b> Real markets have unpredictable uplift fees (RSG), missed fills (adverse selection), and margin spikes. Live out-of-sample days are the only real proof.</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- MODULE 5 -->
+    <details class="mod">
+      <summary>
+        <span>Module 5 · The 4-Question Weekly Desk Checklist</span>
+        <span class="tag">HABIT</span>
+      </summary>
+      <div class="mod-body">
+        <p>Whenever you check any trading strategy—power today, natural gas or oil tomorrow—ask these four questions in order:</p>
+        <ol>
+          <li><b>Did it actually know every input before the order deadline?</b> (No peeking / zero leakage.)</li>
+          <li><b>What does performance look like <i>without</i> the single best month or event?</b> (Regime concentration.)</li>
+          <li><b>Did risk-adjusted efficiency improve—not just raw profit or just Sharpe?</b> (Check <b>Calmar</b> and our <code>+0.10 Sh / 1% P&amp;L</code> rule.)</li>
+          <li><b>Are real live fills tracking within expectations of the backtest?</b> (Compare 30–60 pre-cutoff live days against simulation.)</li>
+        </ol>
+        <h4>Free External Reading (Go Deeper at Your Own Pace)</h4>
+        <ul>
+          <li><a class="ext" href="https://www.eia.gov/energyexplained/" target="_blank" rel="noopener">EIA Energy Explained</a> — Clear, visual primers on power, natural gas, crude oil, and markets.</li>
+          <li><a class="ext" href="https://www.potomaceconomics.com/markets-monitored/miso/" target="_blank" rel="noopener">MISO Independent Market Monitor (Potomac Economics)</a> — Annual <i>State of the Market</i> report on real virtual trading profits &amp; RSG uplift.</li>
+          <li><a class="ext" href="https://www.youtube.com/@statquest" target="_blank" rel="noopener">StatQuest (Josh Starmer)</a> — Plain-English visuals for gradient boosting, quantiles, and ROC AUC.</li>
+          <li><a class="ext" href="https://en.wikipedia.org/wiki/Kelly_criterion" target="_blank" rel="noopener">Kelly Criterion &amp; Fractional Sizing</a> — The classic intuition behind sizing bets by edge and variance.</li>
+        </ul>
+      </div>
+    </details>
+
+    <footer>Self-paced study guide · Zero live model impact · Paper trading desk reference</footer>
+  </div>
+</body>
+</html>

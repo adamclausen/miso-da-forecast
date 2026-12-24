@@ -422,6 +422,7 @@ def build_research_page(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_D
       <a href="./index.html">Live Cockpit</a>
       <a class="active" href="./research.html">Research Lab</a>
       <a href="./models.html">Model Guide &amp; Math</a>
+      <a href="./learn.html">Study Guide</a>
       <a href="./models.html#evolution">Changelog ▸</a>
       <span style="margin-left:auto; color:#6b7280;">ISOLATION: <b style="color:#34d399;">ON</b></span>
     </div>

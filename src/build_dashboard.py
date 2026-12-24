@@ -1094,6 +1094,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <a href="./index.html" style="color:#60a5fa; text-decoration:none; font-weight:600;">Cockpit</a>
         <a href="./research.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Research Lab ▸</a>
         <a href="./models.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Models &amp; Math ▸</a>
+        <a href="./learn.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Study Guide ▸</a>
         <a href="./models.html#evolution" style="color:#9ca3af; text-decoration:none; font-weight:500;">Changelog ▸</a>
       </span>
     </div>
