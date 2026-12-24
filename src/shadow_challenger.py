@@ -127,6 +127,30 @@ def train_challengers() -> None:
     (MODELS_DIR / "challenger_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
+def _compute_d2_spread_std(target_date: date) -> tuple[float | None, float]:
+    """Return (d_minus_2_spread_std, vol_multiplier) using strictly D-2 realized DA-RT."""
+    d2 = target_date - timedelta(days=2)
+    da_p = Path("data/raw/miso/da_hourly_lmp.parquet")
+    rt_p = Path("data/raw/miso/rt_hourly_lmp.parquet")
+    if not (da_p.exists() and rt_p.exists()):
+        return None, 1.0
+    da = pd.read_parquet(da_p)
+    rt = pd.read_parquet(rt_p)
+    da["ts"] = pd.to_datetime(da["Interval Start"], utc=True)
+    rt["ts"] = pd.to_datetime(rt["Interval Start"], utc=True)
+    da["op_date"] = da["ts"].dt.tz_convert(EST_TZ).dt.date
+    da_d2 = da[da["op_date"] == d2][["ts", "LMP"]].rename(columns={"LMP": "da"}).drop_duplicates("ts", keep="last")
+    rt_d2 = rt[["ts", "LMP"]].rename(columns={"LMP": "rt"}).drop_duplicates("ts", keep="last")
+    mg = da_d2.merge(rt_d2, on="ts", how="inner")
+    if len(mg) < 12:
+        return None, 1.0
+    l2std = float((mg["da"] - mg["rt"]).std())
+    if not np.isfinite(l2std):
+        return None, 1.0
+    vol_mult = round(float(np.clip(l2std / 20.0, 0.5, 1.5)), 2)
+    return round(l2std, 2), vol_mult
+
+
 def _build_target_df(target_date: date) -> pd.DataFrame:
     est_start = pd.Timestamp(year=target_date.year, month=target_date.month, day=target_date.day, hour=0, tz=EST_TZ)
     target_hours_utc = pd.date_range(est_start, periods=24, freq="h").tz_convert("UTC")
@@ -196,7 +220,9 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             sp_d = sp_a.copy()
             ens_p50 = p50_a.copy()
             ens_sp = sp_a.copy()
-        ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
+        l2std, vol_mult = _compute_d2_spread_std(target_date)
+        ens_dir = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
+        ens_mw = np.round(ens_dir * vol_mult, 2)
         d_mw = np.where((p50_d > 2.0) & (sp_d < 0.15), 1.0, np.where((p50_d < -5.0) & (sp_d < 0.15), -1.0, 0.0))
         a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, np.where((p50_a < -5.0) & (sp_a < 0.15), -1.0, 0.0))
 
@@ -215,6 +241,8 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             "ens_spread_p50": np.round(ens_p50, 2),
             "ens_spike_prob": np.round(ens_sp, 4),
             "ens_mw": ens_mw,
+            "ens_vol_mult": vol_mult,
+            "ens_l2std": l2std if l2std is not None else np.nan,
             "wf_north_mw": np.round(df_t["wf_north_mw"].to_numpy(dtype=float), 0),
             "lf_lrz1_mtlf": np.round(df_t["lf_lrz1_mtlf"].to_numpy(dtype=float), 0),
             "hh_gas_price": np.round(df_t["hh_gas_price"].to_numpy(dtype=float), 2),

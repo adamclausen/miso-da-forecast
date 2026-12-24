@@ -18,11 +18,11 @@
   "challenger": {
     "name": "Ensemble (AD)",
     "active_hrs_latest": 13,
-    "exp_latest": 34.04,
+    "exp_latest": 17.02,
     "settled_days": 1,
-    "net_pnl": 48.97,
+    "net_pnl": 24.48,
     "win_rate": 1.0
   },
   "latest_date": "2026-12-25",
-  "leader": "Ensemble (AD)"
+  "leader": "Model A (Base)"
 }

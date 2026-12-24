@@ -393,6 +393,8 @@ def _build_ledger_rows(reports_dir: Path) -> tuple[str, str, str]:
                         hr.get("hh_gas_price"), hr.get("wind_speed100"),
                         include_extras=(mw_c in ("ens_mw", "d_mw")),
                     )
+                    if mw_c == "ens_mw" and pd.notna(hr.get("ens_l2std")):
+                        reason += f" Vol-sized {abs(mw_v):.2f} MW (D-2 std ${float(hr['ens_l2std']):.2f})."
                     ada, art = hr["actual_da"], hr["actual_rt"]
                     if pd.notna(ada) and pd.notna(art):
                         da_s, rt_s = f"${float(ada):.2f}", f"${float(art):.2f}"
@@ -401,9 +403,10 @@ def _build_ledger_rows(reports_dir: Path) -> tuple[str, str, str]:
                     else:
                         da_s = rt_s = "—"
                         pnl_s = "Pending"
+                    mw_s = f"{abs(mw_v):.2f}".rstrip("0").rstrip(".")
                     detail_trs.append(
                         f"<tr><td style='white-space:nowrap;'>{time_html}</td>"
-                        f"<td style='white-space:nowrap;'>{pos_lbl}<br><span style='color:#6b7280; font-size:0.74rem;'>{abs(mw_v):.0f} MWh @ MINN.HUB</span></td>"
+                        f"<td style='white-space:nowrap;'>{pos_lbl}<br><span style='color:#6b7280; font-size:0.74rem;'>{mw_s} MWh @ MINN.HUB</span></td>"
                         f"<td>${sp50:.2f}</td><td>{rk*100:.1f}%</td>"
                         f"<td style='white-space:nowrap;'>{da_s} / {rt_s}</td><td>{pnl_s}</td>"
                         f"<td style='color:#cbd5e1;'>{reason}</td></tr>"
@@ -607,8 +610,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         traces.insert(0, (eq_d, f"Model D (Solar+Outages) [${eq_d.iloc[-1]:,.0f}]", "#10b981", 2.5))
     if oof_ens_path.exists():
         oof_ens = pd.read_parquet(oof_ens_path)
-        eq_ens = _compute_equity_series(oof_ens, _active_mw(oof_ens))
-        traces.append((eq_ens, f"Ensemble (AD) [${eq_ens.iloc[-1]:,.0f}]", "#f59e0b", 2.0))
+        dd_std = oof_ens.groupby("operating_date")["da_rt_spread"].std().reset_index().sort_values("operating_date")
+        dd_std["l2std"] = dd_std["da_rt_spread"].shift(2).fillna(dd_std["da_rt_spread"].median())
+        oof_ens_v = oof_ens.merge(dd_std[["operating_date", "l2std"]], on="operating_date", how="left")
+        vol_mult_oof = np.clip(oof_ens_v["l2std"].to_numpy(dtype=float) / 20.0, 0.5, 1.5)
+        eq_ens = _compute_equity_series(oof_ens_v, _active_mw(oof_ens_v) * vol_mult_oof)
+        traces.append((eq_ens, f"Ensemble (AD · Vol-Sized) [${eq_ens.iloc[-1]:,.0f}]", "#f59e0b", 2.2))
     traces.append((eq_always, f"Always INC Benchmark [${eq_always.iloc[-1]:,.0f}]", "#94a3b8", 1.4))
 
     for eq, lbl, color, lw in traces:
@@ -1097,12 +1104,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$36,191 &middot; Sharpe 2.02 &middot; DD -$7,131</p>
           </div>
           <div class="strat-card" style="border-top: 2px solid #f59e0b;">
-            <div class="s-head pill-c">Ensemble (AD)</div>
-            <div class="s-tag">50% Model A + 50% Model D · Equal Weight</div>
-            <p><span class="s-lbl">Thesis:</span> Averages our two strongest, cleanest signals to filter out single-model false alarms—zero tuned weights.</p>
-            <p><span class="s-lbl">How it differs:</span> Replaced the older <code>ABCD</code> blend after testing showed the extra wind/gas sub-models added noise and cut Sharpe from 2.03 to 1.52.</p>
-            <p><span class="s-lbl">Trade-off:</span> Best balance of P&amp;L and smoothness—highest Sharpe, win rate, and spread accuracy of all three models.</p>
-            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$35,693 &middot; Sharpe 2.03 &middot; DD -$7,029</p>
+            <div class="s-head pill-c">Ensemble (AD · Vol-Sized)</div>
+            <div class="s-tag">50% A + 50% D · D&minus;2 Vol Sizing (0.5&ndash;1.5 MW)</div>
+            <p><span class="s-lbl">Thesis:</span> Averages our two strongest signals (zero tuned weights) and scales size by strictly leak-free <code>D&minus;2</code> daily spread volatility: <code>clip(l2std / $20, 0.5, 1.5) MW</code>.</p>
+            <p><span class="s-lbl">Why vol-sized:</span> Sizes down to 0.5 MW on calm days (small edge) and up to 1.5 MW after volatile days when utilities overpay for DA insurance (0.66 avg MW).</p>
+            <p><span class="s-lbl">Trade-off:</span> Strongest risk-adjusted curve in 540d OOS&mdash;beats flat 1 MW in 2025, 2026, and ex-Jan-2026 using <i>less</i> average exposure.</p>
+            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$52,524 &middot; Sharpe 2.26 &middot; DD -$6,950</p>
           </div>
         </div>
         <div class="rule-bar">
