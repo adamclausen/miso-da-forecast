@@ -177,8 +177,11 @@ def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
     sections: list[str] = []
     for key, label, mw_c, sp_c, pill_cls in [
         ("a", "Model A (Base)", "a_mw", "a_spread_p50", "pill-a"),
-        ("c", "Challenger (Wind+Gas)", "ens_mw", "ens_spread_p50", "pill-c"),
+        ("d", "Model D (Solar+Outages)", "d_mw", "d_spread_p50", "pill-d"),
+        ("c", "Ensemble (ABCD)", "ens_mw", "ens_spread_p50", "pill-c"),
     ]:
+        if mw_c not in grp.columns:
+            continue
         mw_arr = grp[mw_c].to_numpy(dtype=float)
         sp_act = (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float)
         net_arr = mw_arr * sp_act - np.abs(mw_arr) * FEE_PER_MWH
@@ -215,12 +218,14 @@ def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
         )
 
     a_tot, a_roi, a_col = summaries["a"]
+    d_tot, d_roi, d_col = summaries.get("d", (0.0, 0.0, "#9ca3af"))
     c_tot, c_roi, c_col = summaries["c"]
     tile_html = (
         f"<div class='label'>Yesterday ({yd})</div>"
-        f"<div class='mono' style='margin-top:5px; font-size:0.86rem; line-height:1.55;'>"
+        f"<div class='mono' style='margin-top:4px; font-size:0.8rem; line-height:1.45;'>"
         f"<div><span class='pill-a'>A:</span> <b style='color:{a_col};'>${a_tot:+,.2f}</b> <span class='muted'>({a_roi:+.1f}%)</span></div>"
-        f"<div><span class='pill-c'>C:</span> <b style='color:{c_col};'>${c_tot:+,.2f}</b> <span class='muted'>({c_roi:+.1f}%)</span></div>"
+        f"<div><span class='pill-d'>D:</span> <b style='color:{d_col};'>${d_tot:+,.2f}</b> <span class='muted'>({d_roi:+.1f}%)</span></div>"
+        f"<div><span class='pill-c'>E:</span> <b style='color:{c_col};'>${c_tot:+,.2f}</b> <span class='muted'>({c_roi:+.1f}%)</span></div>"
         f"</div>"
         f"<div class='sub'><span class='btn-link'>Inspect results ▸</span></div>"
     )
@@ -268,8 +273,11 @@ def _build_ledger_rows(reports_dir: Path) -> str:
 
         for m_label, mw_c, sp_c, risk_c, pill_cls in [
             ("Model A (Base)", "a_mw", "a_spread_p50", "a_spike_prob", "pill-a"),
-            ("Challenger (Wind+Gas)", "ens_mw", "ens_spread_p50", "ens_spike_prob", "pill-c"),
+            ("Model D (Solar+Outages)", "d_mw", "d_spread_p50", "d_spike_prob", "pill-d"),
+            ("Ensemble (ABCD)", "ens_mw", "ens_spread_p50", "ens_spike_prob", "pill-c"),
         ]:
+            if mw_c not in grp.columns:
+                continue
             mw_arr = grp[mw_c].to_numpy(dtype=float)
             sp_arr = grp[sp_c].to_numpy(dtype=float)
             active_hrs = int((mw_arr != 0).sum())
@@ -731,6 +739,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     .neg {{ color: #ef4444; font-family: 'JetBrains Mono', monospace; font-weight: 600; }}
     .pill {{ font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.01em; }}
     .pill-a {{ color: #60a5fa; }}
+    .pill-d {{ color: #10b981; }}
     .pill-c {{ color: #f59e0b; }}
     .ledger-row {{ cursor: pointer; transition: background 0.1s ease; }}
     .ledger-row:hover {{ background: #1a202c; }}
@@ -817,7 +826,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
 
     <div class="card">
-      <h3>Live Model Race: Model A vs. Challenger (Wind + Gas Ensemble)</h3>
+      <h3>Live Model Race: Model A vs. Model D vs. Ensemble (ABCD)</h3>
       <div class="meta" style="margin-bottom: 10px;">
         Leader: <b>{chal.get('leader', 'Pending live settlement')}</b> · Latest day: {chal.get('latest_date', op_day_label)}
       </div>
@@ -834,7 +843,15 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
               <td>${chal.get('model_a', {}).get('exp_latest', 0.0):,.2f}</td>
             </tr>
             <tr>
-              <td><span class="pill pill-c">Challenger (Wind+Gas)</span></td>
+              <td><span class="pill pill-d">Model D (Solar+Outages)</span></td>
+              <td>{chal.get('model_d', {}).get('settled_days', 0)}</td>
+              <td>${chal.get('model_d', {}).get('net_pnl', 0.0):,.2f}</td>
+              <td>{f"{chal['model_d']['win_rate']*100:.1f}%" if chal.get('model_d', {}).get('win_rate') is not None else "—"}</td>
+              <td>{chal.get('model_d', {}).get('active_hrs_latest', 0)} / 24 hrs</td>
+              <td>${chal.get('model_d', {}).get('exp_latest', 0.0):,.2f}</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-c">Ensemble (ABCD)</span></td>
               <td>{chal.get('challenger', {}).get('settled_days', 0)}</td>
               <td>${chal.get('challenger', {}).get('net_pnl', 0.0):,.2f}</td>
               <td>{f"{chal['challenger']['win_rate']*100:.1f}%" if chal.get('challenger', {}).get('win_rate') is not None else "—"}</td>
@@ -849,7 +866,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     <div class="card">
       <h3>Paper-Trade Profit &amp; Loss (Click any row to inspect hourly bids &amp; rationale)</h3>
       <div class="meta" style="margin-bottom: 10px;">
-        Two rows per day for clean comparison · 1 MW INC/DEC bids · $0.50/MWh fee included
+        Three rows per day for clean comparison · 1 MW INC/DEC bids · $0.50/MWh fee included
       </div>
       <div class="scroll-x">
         <table>

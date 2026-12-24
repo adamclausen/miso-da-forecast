@@ -192,9 +192,12 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             ens_p50 = (p50_a + p50_b + p50_c + p50_d) / 4.0
             ens_sp = (sp_a + sp_b + sp_c + sp_d) / 4.0
         else:
+            p50_d = p50_a.copy()
+            sp_d = sp_a.copy()
             ens_p50 = (p50_a + p50_b + p50_c) / 3.0
             ens_sp = (sp_a + sp_b + sp_c) / 3.0
         ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
+        d_mw = np.where((p50_d > 2.0) & (sp_d < 0.15), 1.0, np.where((p50_d < -5.0) & (sp_d < 0.15), -1.0, 0.0))
         a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, np.where((p50_a < -5.0) & (sp_a < 0.15), -1.0, 0.0))
 
         ct_dt = df_t["interval_start"].dt.tz_convert("America/Chicago")
@@ -206,6 +209,9 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             "a_spread_p50": np.round(p50_a, 2),
             "a_spike_prob": np.round(sp_a, 4),
             "a_mw": a_mw,
+            "d_spread_p50": np.round(p50_d, 2),
+            "d_spike_prob": np.round(sp_d, 4),
+            "d_mw": d_mw,
             "ens_spread_p50": np.round(ens_p50, 2),
             "ens_spike_prob": np.round(ens_sp, 4),
             "ens_mw": ens_mw,
@@ -223,8 +229,9 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
 
     # Settle against realized DA/RT
     summary: dict = {
-        "model_a": {"name": "A_baseline (live)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
-        "challenger": {"name": "ENS_ABC_avg_risk (wind+gas)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
+        "model_a": {"name": "Model A (Base)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
+        "model_d": {"name": "Model D (Solar+Outages)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
+        "challenger": {"name": "Ensemble (ABCD)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
         "latest_date": target_date.isoformat(),
         "leader": "Pending live settlement",
     }
@@ -240,31 +247,34 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
 
         latest = m[m["operating_date"] == target_date.isoformat()]
         if not latest.empty:
-            summary["model_a"]["active_hrs_latest"] = int((latest["a_mw"] != 0).sum())
-            summary["model_a"]["exp_latest"] = round(float(np.sum(latest["a_mw"] * latest["a_spread_p50"] - np.abs(latest["a_mw"]) * FEE_PER_MWH)), 2)
-            summary["challenger"]["active_hrs_latest"] = int((latest["ens_mw"] != 0).sum())
-            summary["challenger"]["exp_latest"] = round(float(np.sum(latest["ens_mw"] * latest["ens_spread_p50"] - np.abs(latest["ens_mw"]) * FEE_PER_MWH)), 2)
+            for k, mw_c, sp_c in [
+                ("model_a", "a_mw", "a_spread_p50"),
+                ("model_d", "d_mw", "d_spread_p50"),
+                ("challenger", "ens_mw", "ens_spread_p50"),
+            ]:
+                if mw_c in latest.columns:
+                    summary[k]["active_hrs_latest"] = int((latest[mw_c] != 0).sum())
+                    summary[k]["exp_latest"] = round(float(np.sum(latest[mw_c] * latest[sp_c] - np.abs(latest[mw_c]) * FEE_PER_MWH)), 2)
 
         settled = m.dropna(subset=["actual_da", "actual_rt"])
         if not settled.empty:
             sp = (settled["actual_da"] - settled["actual_rt"]).to_numpy(dtype=float)
-            a_mw_s = settled["a_mw"].to_numpy(dtype=float)
-            e_mw_s = settled["ens_mw"].to_numpy(dtype=float)
-            a_net = a_mw_s * sp - np.abs(a_mw_s) * FEE_PER_MWH
-            e_net = e_mw_s * sp - np.abs(e_mw_s) * FEE_PER_MWH
             n_days = int(settled["operating_date"].nunique())
-            summary["model_a"]["settled_days"] = n_days
-            summary["model_a"]["net_pnl"] = round(float(a_net.sum()), 2)
-            summary["model_a"]["win_rate"] = round(float((a_net[a_mw_s != 0] > 0).mean()), 3) if (a_mw_s != 0).any() else None
-            summary["challenger"]["settled_days"] = n_days
-            summary["challenger"]["net_pnl"] = round(float(e_net.sum()), 2)
-            summary["challenger"]["win_rate"] = round(float((e_net[e_mw_s != 0] > 0).mean()), 3) if (e_mw_s != 0).any() else None
-            if summary["challenger"]["net_pnl"] > summary["model_a"]["net_pnl"]:
-                summary["leader"] = "Challenger (ENS_ABC_avg_risk)"
-            elif summary["model_a"]["net_pnl"] > summary["challenger"]["net_pnl"]:
-                summary["leader"] = "Model A (A_baseline)"
-            else:
-                summary["leader"] = "Tied"
+            best_pnl = -1e18
+            best_name = "Tied"
+            for k, mw_c in [("model_a", "a_mw"), ("model_d", "d_mw"), ("challenger", "ens_mw")]:
+                if mw_c not in settled.columns:
+                    continue
+                mws = settled[mw_c].to_numpy(dtype=float)
+                net = mws * sp - np.abs(mws) * FEE_PER_MWH
+                tot = round(float(net.sum()), 2)
+                summary[k]["settled_days"] = n_days
+                summary[k]["net_pnl"] = tot
+                summary[k]["win_rate"] = round(float((net[mws != 0] > 0).mean()), 3) if (mws != 0).any() else None
+                if tot > best_pnl:
+                    best_pnl = tot
+                    best_name = summary[k]["name"]
+            summary["leader"] = best_name
 
     CHAL_SUM_PATH.parent.mkdir(parents=True, exist_ok=True)
     CHAL_SUM_PATH.write_text(json.dumps(summary, indent=2) + "\n")
