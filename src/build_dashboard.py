@@ -558,7 +558,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     drift = bool(lm.get("drift_alert", False))
     drift_msg = lm.get("drift_message", "Live track record initializing.")
     # Build clickable modals for Latest Forecast, Henry Hub Gas, and DA Model Accuracy
-    # 1. Latest Forecast 7-day trend (last 6 actual daily means + tomorrow forecast)
+    # 1. Latest Forecast 7-day trend (actual daily means vs. logged daily forecasts)
     fc_trend_fig = go.Figure()
     da_hist_p = Path("data/raw/miso/da_hourly_lmp.parquet")
     if da_hist_p.exists():
@@ -568,9 +568,22 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         fc_trend_fig.add_trace(
             go.Scatter(x=[str(d) for d in d_avg.index], y=d_avg.values, mode="lines+markers", name="Actual Daily Avg DA LMP", line=dict(color="#64748b", width=2), marker=dict(size=5))
         )
+    # Overlay prior logged forecasts from daily_forecast_log.parquet
+    log_p = reports_dir / "daily_forecast_log.parquet"
+    if log_p.exists():
+        lg = pd.read_parquet(log_p)
+        if not lg.empty and "comp_resid_p50" in lg.columns:
+            lg["interval_start_utc"] = pd.to_datetime(lg["interval_start_utc"], utc=True)
+            lg["_has_p"] = lg["comp_resid_p50"].notna().astype(int)
+            lg = lg.sort_values(["interval_start_utc", "_has_p", "before_cutoff", "issued_at_utc"]).drop_duplicates("interval_start_utc", keep="last")
+            f_avg = lg.dropna(subset=["comp_resid_p50"]).groupby("operating_date", sort=True)["comp_resid_p50"].mean().tail(7)
+            if not f_avg.empty:
+                fc_trend_fig.add_trace(
+                    go.Scatter(x=[str(d) for d in f_avg.index], y=f_avg.values, mode="lines+markers", name="Logged Forecast Avg (P50)", line=dict(color="#3b82f6", width=2, dash="dash"), marker=dict(size=7))
+                )
     if not fc.empty:
         fc_trend_fig.add_trace(
-            go.Scatter(x=[op_day_label], y=[fc_mean], mode="markers+text", name="Tomorrow Forecast (P50)", marker=dict(color="#3b82f6", size=10), text=[f"${fc_mean:.2f}"], textposition="top center")
+            go.Scatter(x=[op_day_label], y=[fc_mean], mode="markers+text", name="Latest Forecast (P50)", marker=dict(color="#3b82f6", size=10), text=[f"${fc_mean:.2f}"], textposition="top center", showlegend=False)
         )
     _desk_layout(fc_trend_fig, height=220, b=52, l=50, r=16, yaxis_title="$/MWh")
     fc_modal_html = (
@@ -578,9 +591,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         f"<div class='meta' style='margin-top:8px; line-height:1.55; color:#cbd5e1;'>"
         f"<b>What ${fc_mean:.2f}/MWh means:</b> The 24-hour average of our predicted Day-Ahead wholesale electricity price "
         f"at the MISO Minnesota Hub (<b>MINN.HUB</b>) for <b>{op_day_label}</b>. Individual hours range from "
-        f"<b>${fc_min:.2f}</b> to <b>${fc_max:.2f}/MWh</b> (roughly <b>{fc_mean/1000:.3f}¢/kWh</b> wholesale before retail delivery)."
+        f"<b>${fc_min:.2f}</b> to <b>${fc_max:.2f}/MWh</b> (roughly <b>{fc_mean/10:.2f}¢/kWh</b> wholesale before retail delivery)."
         f"</div>"
-        f"<div style='margin-top:12px;'><div class='label' style='font-size:0.7rem; color:#6b7280; text-transform:uppercase; margin-bottom:4px;'>7-Day Daily Average Trend</div>"
+        f"<div style='margin-top:12px;'><div class='label' style='font-size:0.7rem; color:#6b7280; text-transform:uppercase; margin-bottom:4px;'>7-Day Daily Average: Actual vs. Logged Forecasts</div>"
         f"{_fig_html(fc_trend_fig)}</div>"
         f"<div class='meta' style='margin-top:10px; font-size:0.76rem;'>Sources: "
         f"<a href='https://www.misoenergy.org/markets-and-operations/real-time--market-data/market-reports/' target='_blank' rel='noopener' style='color:#60a5fa;'>MISO Market Reports</a> · "
