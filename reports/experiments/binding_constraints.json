@@ -1,0 +1,65 @@
+{
+  "name": "MISO Binding Constraints \u2014 Best: ML Retrain: AD + 4 BC shadow cols",
+  "status": "rejected",
+  "net_pnl": 39952.0,
+  "sharpe": 1.81,
+  "max_dd": -7963.0,
+  "notes": "D-1 leak-free shadow prices (403K rows, 2024-2026). MISO sum|SP| spike=2742 vs normal=1144; MN sum|SP| spike=554 vs normal=336. AUC base=0.835 vs +BC=0.854. exJan26 $+10,655.",
+  "variants": [
+    {
+      "name": "Champion: Ensemble (AD \u00b7 Vol-Sized)",
+      "net_pnl": 44488.0,
+      "sharpe": 1.94,
+      "max_dd": -8217.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 12472.0,
+      "ex_sep17": 48569.0
+    },
+    {
+      "name": "Overlay: Halve if MISO |SP|>p95",
+      "net_pnl": 35359.0,
+      "sharpe": 1.79,
+      "max_dd": -8534.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 9066.0,
+      "ex_sep17": 37409.0
+    },
+    {
+      "name": "Overlay: Skip if MISO |SP|>p95",
+      "net_pnl": 26231.0,
+      "sharpe": 1.49,
+      "max_dd": -8852.0,
+      "win_rate": 65.2,
+      "active_hrs": 8571,
+      "dec_hrs": 171,
+      "ex_jan26": 5661.0,
+      "ex_sep17": 26250.0
+    },
+    {
+      "name": "Overlay: Halve if MN |SP|>p95",
+      "net_pnl": 39138.0,
+      "sharpe": 1.8,
+      "max_dd": -8258.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 8521.0,
+      "ex_sep17": 43219.0
+    },
+    {
+      "name": "ML Retrain: AD + 4 BC shadow cols",
+      "net_pnl": 39952.0,
+      "sharpe": 1.81,
+      "max_dd": -7963.0,
+      "win_rate": 65.3,
+      "active_hrs": 9175,
+      "dec_hrs": 208,
+      "ex_jan26": 10655.0,
+      "ex_sep17": 44033.0
+    }
+  ]
+}
