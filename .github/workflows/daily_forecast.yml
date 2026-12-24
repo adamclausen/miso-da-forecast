@@ -29,7 +29,10 @@ jobs:
         run: |
           python src/ingest_weather.py --mode live --forecast-days 3
           python src/ingest_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
+          python src/ingest_hub_weather.py --mode live --forecast-days 3
+          python src/ingest_hub_weather.py --mode historical --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u -d '1 day ago' +%Y-%m-%d)"
           python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt load_forecast
+          python src/ingest_miso.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --datasets da rt --locations MINN.HUB INDIANA.HUB ILLINOIS.HUB LOUISIANA.HUB --out-dir data/raw/miso/research_hubs
           python src/ingest_extras.py --start "$(date -u -d '4 days ago' +%Y-%m-%d)" --end "$(date -u +%Y-%m-%d)" --skip-existing
           python src/ingest_news.py
 
@@ -41,6 +44,7 @@ jobs:
           python src/score_daily.py
           python src/predict_daily.py --offline
           python src/shadow_challenger.py --mode run
+          python src/hub_portfolio_live.py --mode run
           python src/paper_trade_live.py
           python src/ai_risk_brief.py
           python src/build_dashboard.py

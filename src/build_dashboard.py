@@ -632,30 +632,59 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
     _desk_layout(fig_eq, height=345, b=88, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
-    # Chart 4b: 4-Hub Diversified Portfolio Research Curve (Dynamic Vol-Fee)
+    # Chart 4b: 4-Hub Diversified Portfolio Research Curve (Dynamic Vol-Fee, Equal vs Risk-Parity)
     p4_path = reports_dir / "portfolio_4hub_daily.parquet"
+    p4_sum_path = reports_dir / "portfolio_4hub_summary.json"
+    p4_log_path = reports_dir / "portfolio_4hub_log.parquet"
     p4_card_html = ""
     if p4_path.exists():
         p4 = pd.read_parquet(p4_path).sort_values("operating_date")
         dt4 = pd.to_datetime(p4["operating_date"])
         fig_p4 = go.Figure()
         for col, lbl, color, lw in [
-            ("PORTFOLIO_4HUB", "4-Hub Equal Portfolio (1 MW total)", "#f59e0b", 2.6),
-            ("ILLINOIS.HUB", "ILLINOIS.HUB", "#10b981", 1.5),
-            ("INDIANA.HUB", "INDIANA.HUB", "#a855f7", 1.3),
-            ("LOUISIANA.HUB", "LOUISIANA.HUB", "#38bdf8", 1.5),
-            ("MINN.HUB", "MINN.HUB (simplified)", "#64748b", 1.3),
+            ("PORTFOLIO_4HUB_EQ", "4-Hub Equal (0.25 MW each)", "#f59e0b", 2.6),
+            ("PORTFOLIO_4HUB_RP", "4-Hub Risk-Parity (1/vol)", "#38bdf8", 2.0),
+            ("MINN.HUB", "MINN.HUB", "#64748b", 1.3),
+            ("ILLINOIS.HUB", "ILLINOIS.HUB (+Chicago wx)", "#10b981", 1.3),
+            ("INDIANA.HUB", "INDIANA.HUB (+Indy wx)", "#a855f7", 1.3),
+            ("LOUISIANA.HUB", "LOUISIANA.HUB (+NOLA wx)", "#fb7185", 1.3),
         ]:
             if col in p4.columns:
                 eq4 = STARTING_CAPITAL + p4[col].cumsum()
                 fig_p4.add_trace(go.Scatter(x=dt4, y=eq4.values, mode="lines", name=f"{lbl} [${eq4.iloc[-1]:,.0f}]", line=dict(color=color, width=lw)))
         fig_p4.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
-        _desk_layout(fig_p4, height=325, b=92, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
+        _desk_layout(fig_p4, height=330, b=96, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
+
+        p4_live_html = ""
+        if p4_log_path.exists():
+            plog = pd.read_parquet(p4_log_path)
+            if not plog.empty:
+                latest_p4_d = str(sorted(plog["operating_date"].unique())[-1])
+                pl_t = plog[plog["operating_date"] == latest_p4_d]
+                rows_p4 = []
+                for hub_n, g in pl_t.groupby("hub"):
+                    act_h = int((g["mw_rp"] != 0).sum())
+                    exp_p = float(np.sum(g["mw_rp"] * g["p50"] - np.abs(g["mw_rp"]) * g["fee_mwh"]))
+                    rw = float(g["rp_weight"].iloc[0])
+                    fm = float(g["fee_mwh"].iloc[0])
+                    rows_p4.append(
+                        f"<tr><td class='mono'><b>{hub_n}</b></td>"
+                        f"<td class='mono'>{rw*100:.1f}%</td>"
+                        f"<td class='mono'>{act_h}/24 hrs</td>"
+                        f"<td class='mono'>${fm:.2f}/MWh</td>"
+                        f"<td class='mono'>${exp_p:+,.2f}</td></tr>"
+                    )
+                p4_live_html = (
+                    f"<div class='meta' style='margin:10px 0 6px;'><b>Live 4-Hub Snapshot ({latest_p4_d}, Risk-Parity weighted, Dynamic Vol-Fee):</b></div>"
+                    "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>RP Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th></tr></thead>"
+                    f"<tbody>{''.join(rows_p4)}</tbody></table></div>"
+                )
         p4_card_html = (
             "<div class='card'>"
-            "<h3>4-Hub Diversified Portfolio Backtest — MINN · IL · IN · LA (540 OOS Days, Dynamic Vol-Fee)</h3>"
-            "<div class='meta' style='margin-bottom:8px;'>Research comparison (simplified shared features, 0.25 MW per hub = 1 MW total) · Dynamic vol-fee ($0.50–$5.00/MWh)</div>"
+            "<h3>4-Hub Diversified Portfolio — MINN · IL · IN · LA (Local Weather, 1 MW Total, Dynamic Vol-Fee)</h3>"
+            "<div class='meta' style='margin-bottom:8px;'>Each hub uses local Open-Meteo city weather + MISO solar/outages + hub lags · Equal-weight vs. D−2 inverse-volatility Risk Parity</div>"
             + _fig_html(fig_p4)
+            + p4_live_html
             + "</div>"
         )
 

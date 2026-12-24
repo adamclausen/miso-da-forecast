@@ -1,34 +1,53 @@
 {
   "hubs": {
     "MINN.HUB": {
-      "net_dyn": 17894.69,
-      "sharpe_dyn": 0.6,
-      "max_dd_dyn": -16769.2,
-      "net_flat": 25378.85
+      "n_features": 85,
+      "city_weather": "msp",
+      "net_dyn": 28800.23,
+      "sharpe_dyn": 1.08,
+      "max_dd_dyn": -14812.94,
+      "net_flat": 36459.4
     },
     "ILLINOIS.HUB": {
-      "net_dyn": 36817.29,
-      "sharpe_dyn": 1.75,
-      "max_dd_dyn": -8679.84,
-      "net_flat": 43979.32
+      "n_features": 93,
+      "city_weather": "chicago",
+      "net_dyn": 23047.04,
+      "sharpe_dyn": 0.77,
+      "max_dd_dyn": -17568.3,
+      "net_flat": 30517.58
     },
     "INDIANA.HUB": {
-      "net_dyn": 23024.69,
-      "sharpe_dyn": 1.17,
-      "max_dd_dyn": -10839.48,
-      "net_flat": 31424.15
+      "n_features": 93,
+      "city_weather": "indy",
+      "net_dyn": 24136.93,
+      "sharpe_dyn": 1.18,
+      "max_dd_dyn": -12203.0,
+      "net_flat": 32283.46
     },
     "LOUISIANA.HUB": {
-      "net_dyn": 19352.02,
-      "sharpe_dyn": 1.51,
-      "max_dd_dyn": -5049.46,
-      "net_flat": 22998.56
+      "n_features": 93,
+      "city_weather": "nola",
+      "net_dyn": 16548.98,
+      "sharpe_dyn": 1.47,
+      "max_dd_dyn": -5117.42,
+      "net_flat": 20444.3
     }
   },
-  "portfolio_4hub_dyn": {
-    "net_dyn": 24272.17,
-    "sharpe_dyn": 1.31,
-    "max_dd_dyn": -7332.44
+  "portfolio_4hub_equal_dyn": {
+    "net_dyn": 23133.29,
+    "sharpe_dyn": 1.2,
+    "max_dd_dyn": -9247.33
+  },
+  "portfolio_4hub_rp_dyn": {
+    "net_dyn": 20196.0,
+    "sharpe_dyn": 1.11,
+    "max_dd_dyn": -9331.23
+  },
+  "latest_rp_weights": {
+    "MINN.HUB": 0.236,
+    "ILLINOIS.HUB": 0.225,
+    "INDIANA.HUB": 0.192,
+    "LOUISIANA.HUB": 0.346
   },
   "days": 543
 }
