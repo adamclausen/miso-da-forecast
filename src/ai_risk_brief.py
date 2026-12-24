@@ -23,7 +23,7 @@ HEADLINES_PATH = Path("reports/headlines.json")
 CHAL_SUM_PATH = Path("reports/challenger_summary.json")
 OUT_PATH = Path("reports/risk_brief.json")
 
-GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
+GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.0-flash")
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 logger = logging.getLogger(__name__)
@@ -58,6 +58,28 @@ def _fallback_brief(news: dict, chal: dict, reason: str | None = None) -> dict:
     return {"level": level, "source": src, "summary": summary}
 
 
+def _discover_flash_models(api_key: str) -> list[str]:
+    """Query Google's models endpoint for active flash models supporting generateContent."""
+    try:
+        r = requests.get(GEMINI_BASE, params={"key": api_key}, timeout=15)
+        if r.status_code != 200:
+            return list(GEMINI_MODELS)
+        found: list[str] = []
+        for m in r.json().get("models", []):
+            name = str(m.get("name", "")).removeprefix("models/")
+            methods = m.get("supportedGenerationMethods", [])
+            if "generateContent" not in methods:
+                continue
+            low = name.lower()
+            if "flash" in low and not any(bad in low for bad in ("tts", "image", "audio", "embedding", "live")):
+                found.append(name)
+        # Prefer newest non-lite stable names first
+        found.sort(key=lambda n: (int("preview" in n or "exp" in n), int("lite" in n), n), reverse=False)
+        return found + [m for m in GEMINI_MODELS if m not in found]
+    except Exception:
+        return list(GEMINI_MODELS)
+
+
 def _call_gemini(api_key: str, news: dict, chal: dict) -> tuple[dict | None, str | None]:
     alerts_txt = "\n".join(f"- [{a.get('severity')}] {a.get('headline')}" for a in news.get("alerts", [])) or "None"
     hl_txt = "\n".join(f"- [{h.get('category')}] {h.get('title')}" for h in news.get("headlines", [])) or "None"
@@ -72,7 +94,7 @@ def _call_gemini(api_key: str, news: dict, chal: dict) -> tuple[dict | None, str
         f"NWS Alerts:\n{alerts_txt}\n\nHeadlines:\n{hl_txt}"
     )
     last_err = None
-    for model_name in GEMINI_MODELS:
+    for model_name in _discover_flash_models(api_key)[:6]:
         try:
             url = f"{GEMINI_BASE}/{model_name}:generateContent"
             r = requests.post(
