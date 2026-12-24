@@ -76,10 +76,12 @@ def _bid_reason(
 
     if side == "INC":
         core = f"Pred spread +${spread_p50:.2f} (> $2.00) & spike risk {spike_prob*100:.1f}% (< 15%)"
+    elif side == "DEC":
+        core = f"Pred spread ${spread_p50:.2f} (< -$5.00, RT > DA) & spike risk {spike_prob*100:.1f}% (< 15%)"
     else:
         why = []
-        if spread_p50 <= 2.0:
-            why.append(f"spread ${spread_p50:.2f} ≤ $2.00")
+        if -5.0 <= spread_p50 <= 2.0:
+            why.append(f"spread ${spread_p50:.2f} inside [-$5, +$2]")
         if spike_prob >= 0.15:
             why.append(f"spike risk {spike_prob*100:.1f}% ≥ 15%")
         core = "SKIP: " + " & ".join(why)
@@ -142,11 +144,11 @@ def _build_ledger_rows(reports_dir: Path) -> str:
         ]:
             mw_arr = grp[mw_c].to_numpy(dtype=float)
             sp_arr = grp[sp_c].to_numpy(dtype=float)
-            active_hrs = int((mw_arr > 0).sum())
-            exp_net = float(np.sum(mw_arr * (sp_arr - FEE_PER_MWH)))
+            active_hrs = int((mw_arr != 0).sum())
+            exp_net = float(np.sum(mw_arr * sp_arr - np.abs(mw_arr) * FEE_PER_MWH))
             if settled:
                 act_spread = (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float)
-                act_net = float(np.sum(np.where(mw_arr > 0, act_spread - FEE_PER_MWH, 0.0)))
+                act_net = float(np.sum(mw_arr * act_spread - np.abs(mw_arr) * FEE_PER_MWH))
                 act_cls = "pos" if act_net >= 0 else "neg"
                 act_str = f"${act_net:,.2f}"
             else:
@@ -156,15 +158,17 @@ def _build_ledger_rows(reports_dir: Path) -> str:
             detail_trs: list[str] = []
             for _, hr in grp.iterrows():
                 mw_v = float(hr[mw_c])
-                if mw_v <= 0:
+                if mw_v == 0:
                     continue
+                side = "INC" if mw_v > 0 else "DEC"
+                pos_lbl = "<span class='tag-buy'>Sell DA (INC)</span>" if side == "INC" else "<span style='color:#60a5fa; font-weight:600;'>Buy DA (DEC)</span>"
                 he = int(hr["est_he"])
                 ct_raw = str(hr.get("interval_start_ct", ""))
                 time_html = _format_ct_window(ct_raw, he)
                 sp50 = float(hr[sp_c])
                 rk = float(hr[risk_c])
                 reason = _bid_reason(
-                    "INC",
+                    side,
                     sp50,
                     rk,
                     hr.get("wf_north_mw"),
@@ -176,7 +180,7 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                 ada, art = hr["actual_da"], hr["actual_rt"]
                 if pd.notna(ada) and pd.notna(art):
                     da_s, rt_s = f"${float(ada):.2f}", f"${float(art):.2f}"
-                    pnl_v = mw_v * (float(ada) - float(art)) - FEE_PER_MWH
+                    pnl_v = mw_v * (float(ada) - float(art)) - abs(mw_v) * FEE_PER_MWH
                     pcls = "pos" if pnl_v >= 0 else "neg"
                     pnl_s = f"<span class='{pcls}'>${pnl_v:,.2f}</span>"
                 else:
@@ -185,7 +189,7 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                 detail_trs.append(
                     f"<tr>"
                     f"<td style='white-space:nowrap;'>{time_html}</td>"
-                    f"<td style='white-space:nowrap;'><span class='tag-buy'>Sell DA (INC)</span><br><span style='color:#94a3b8; font-size:0.76rem;'>{mw_v:.0f} MWh @ MINN.HUB</span></td>"
+                    f"<td style='white-space:nowrap;'>{pos_lbl}<br><span style='color:#94a3b8; font-size:0.76rem;'>{abs(mw_v):.0f} MWh @ MINN.HUB</span></td>"
                     f"<td>${sp50:.2f}</td>"
                     f"<td>{rk*100:.1f}%</td>"
                     f"<td style='white-space:nowrap;'>{da_s} / {rt_s}</td>"
@@ -212,7 +216,7 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                 f"<tr class='detail-row' id='det-{idx}'><td colspan='7'><div class='detail-box'>"
                 f"<div style='font-size:0.84rem; color:#e2e8f0; margin-bottom:4px;'><b>{m_label} — {op_d} · MISO Minnesota Hub (MINN.HUB)</b></div>"
                 f"<div style='font-size:0.78rem; color:#94a3b8; margin-bottom:6px;'>"
-                f"<b>How INC works:</b> Financially <b>sells 1 MWh</b> in the Day-Ahead market and <b>automatically settles</b> against the Real-Time price for that hour (profits when DA &gt; RT; no physical delivery · $0.50/MWh fee)."
+                f"<b>How virtuals work:</b> <b>INC</b> sells 1 MWh in DA (profits if DA &gt; RT); <b>DEC</b> buys 1 MWh in DA (profits if RT &gt; DA). Both automatically settle at Real-Time (no physical delivery · $0.50/MWh fee)."
                 f"</div>"
                 f"{detail_table}</div></td></tr>"
             )
@@ -359,16 +363,17 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     eq_always = _compute_equity_series(oof, np.ones(len(oof)))
     eq_p50 = _compute_equity_series(oof, np.where(p50 > 2.0, 1.0, np.where(p50 < -2.0, -1.0, 0.0)))
     eq_inc_f = _compute_equity_series(oof, np.where((p50 > 2.0) & (sp < 0.15), 1.0, 0.0))
+    eq_inc_dec = _compute_equity_series(oof, np.where((p50 > 2.0) & (sp < 0.15), 1.0, np.where((p50 < -5.0) & (sp < 0.15), -1.0, 0.0)))
     raw_sz = np.clip(20.0 / width, 0.5, 3.0)
     eq_rs = _compute_equity_series(oof, np.where((p50 > 3.0) & (sp < 0.15), raw_sz, np.where((p50 < -3.0) & (sp < 0.15), -raw_sz, 0.0)))
 
     fig_eq = go.Figure()
     dt_eq = pd.to_datetime(eq_always.index)
     for eq, lbl, color, lw in [
-        (eq_inc_f, "INC Only + Spike Filter (1 MW) [Model A]", "#3b82f6", 2.6),
-        (eq_p50, "Spread P50 INC/DEC (1 MW)", "#10b981", 1.8),
-        (eq_rs, "Risk-Sized INC/DEC (0.5–3 MW)", "#f59e0b", 1.8),
-        (eq_always, "Always INC Benchmark (1 MW)", "#94a3b8", 1.5),
+        (eq_inc_dec, "INC (>$2) + Selective DEC (<-$5) [Active Rule]", "#38bdf8", 2.8),
+        (eq_inc_f, "INC Only + Spike Filter (1 MW)", "#3b82f6", 1.8),
+        (eq_rs, "Risk-Sized INC/DEC (0.5–3 MW)", "#f59e0b", 1.6),
+        (eq_always, "Always INC Benchmark (1 MW)", "#94a3b8", 1.4),
     ]:
         fig_eq.add_trace(go.Scatter(x=dt_eq, y=eq.values, mode="lines", name=lbl, line=dict(color=color, width=lw)))
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
@@ -406,15 +411,21 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="center", x=0.5),
     )
 
-    # Build monthly backtest breakdown table (from spread_oof.parquet)
+    # Build monthly backtest breakdown table (from spread_oof.parquet) — active INC (>$2) + Selective DEC (<-$5)
     oof_bt = oof.copy()
     oof_bt["ym"] = pd.to_datetime(oof_bt["operating_date"]).dt.strftime("%Y-%m")
     sp_arr = oof_bt["da_rt_spread"].to_numpy(dtype=float)
-    a_mask = (p50 > 2.0) & (sp < 0.15)
+    a_mw_bt = np.where((p50 > 2.0) & (sp < 0.15), 1.0, np.where((p50 < -5.0) & (sp < 0.15), -1.0, 0.0))
+    a_mask = a_mw_bt != 0
     oof_bt["a_active"] = a_mask.astype(int)
-    oof_bt["a_net"] = np.where(a_mask, sp_arr - FEE_PER_MWH, 0.0)
-    oof_bt["a_win"] = np.where(a_mask, (sp_arr - FEE_PER_MWH > 0).astype(int), 0)
+    oof_bt["a_net"] = a_mw_bt * sp_arr - np.abs(a_mw_bt) * FEE_PER_MWH
+    oof_bt["a_win"] = np.where(a_mask, (oof_bt["a_net"] > 0).astype(int), 0)
     oof_bt["inc_net"] = sp_arr - FEE_PER_MWH
+    bt_total_net = float(oof_bt["a_net"].sum())
+    bt_ret_pct = (bt_total_net / STARTING_CAPITAL) * 100.0
+    bt_daily = oof_bt.groupby("operating_date", sort=True)["a_net"].sum()
+    bt_sharpe = float((bt_daily.mean() / bt_daily.std(ddof=1)) * np.sqrt(365.0))
+    bt_ending = STARTING_CAPITAL + bt_total_net
     m_grp = oof_bt.groupby("ym", sort=True).agg(
         days=("operating_date", "nunique"),
         active_hrs=("a_active", "sum"),
@@ -510,9 +521,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <div class="sub">Start $100K · {lps.get('settled_days', 0)} settled ({lps.get('return_pct', 0.0):+.2f}%)</div>
       </div>
       <div class="kpi">
-        <div class="label">18-Mo Backtest (Model A)</div>
-        <div class="value">+${st_inc['net_pnl']:,.0f}</div>
-        <div class="sub">{st_inc['return_pct']:+.1f}% net · Sharpe {st_inc['sharpe_daily']:.2f} vs. Always INC +${st_always['net_pnl']:,.0f}</div>
+        <div class="label">18-Mo Backtest (INC+DEC)</div>
+        <div class="value">+${bt_total_net:,.0f}</div>
+        <div class="sub">{bt_ret_pct:+.1f}% net · Sharpe {bt_sharpe:.2f} vs. Always INC +${st_always['net_pnl']:,.0f}</div>
       </div>
       <div class="kpi">
         <div class="label">Latest Forecast ({op_day_label})</div>
@@ -597,7 +608,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       {_fig_html(fig_eq)}
       <details class="drawer" style="margin-top: 14px;" ontoggle="resizeAllPlots()">
         <summary>▸ View Monthly Backtest Breakdown &amp; Model Diagnostics</summary>
-        <div class="meta" style="margin-bottom: 8px;">Month-by-month out-of-sample history showing exactly how $100,000 reached <b>${st_inc['ending_equity']:,.0f}</b>:</div>
+        <div class="meta" style="margin-bottom: 8px;">Month-by-month out-of-sample history showing exactly how $100,000 reached <b>${bt_ending:,.0f}</b>:</div>
         <div class="scroll-x" style="margin-bottom: 18px;">
           <table>
             <thead><tr><th>Month</th><th>Days</th><th>Active Bids</th><th>Win Rate</th><th>Model A Net</th><th>Always INC</th><th>Ending Equity</th></tr></thead>

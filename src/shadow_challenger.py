@@ -145,8 +145,8 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
 
         ens_p50 = (p50_a + p50_b + p50_c) / 3.0
         ens_sp = (sp_a + sp_b + sp_c) / 3.0
-        ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, 0.0)
-        a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, 0.0)
+        ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
+        a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, np.where((p50_a < -5.0) & (sp_a < 0.15), -1.0, 0.0))
 
         ct_dt = df_t["interval_start"].dt.tz_convert("America/Chicago")
         new_rows = pd.DataFrame({
@@ -191,23 +191,25 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
 
         latest = m[m["operating_date"] == target_date.isoformat()]
         if not latest.empty:
-            summary["model_a"]["active_hrs_latest"] = int((latest["a_mw"] > 0).sum())
-            summary["model_a"]["exp_latest"] = round(float(np.sum(latest["a_mw"] * (latest["a_spread_p50"] - FEE_PER_MWH))), 2)
-            summary["challenger"]["active_hrs_latest"] = int((latest["ens_mw"] > 0).sum())
-            summary["challenger"]["exp_latest"] = round(float(np.sum(latest["ens_mw"] * (latest["ens_spread_p50"] - FEE_PER_MWH))), 2)
+            summary["model_a"]["active_hrs_latest"] = int((latest["a_mw"] != 0).sum())
+            summary["model_a"]["exp_latest"] = round(float(np.sum(latest["a_mw"] * latest["a_spread_p50"] - np.abs(latest["a_mw"]) * FEE_PER_MWH)), 2)
+            summary["challenger"]["active_hrs_latest"] = int((latest["ens_mw"] != 0).sum())
+            summary["challenger"]["exp_latest"] = round(float(np.sum(latest["ens_mw"] * latest["ens_spread_p50"] - np.abs(latest["ens_mw"]) * FEE_PER_MWH)), 2)
 
         settled = m.dropna(subset=["actual_da", "actual_rt"])
         if not settled.empty:
             sp = (settled["actual_da"] - settled["actual_rt"]).to_numpy(dtype=float)
-            a_net = np.where(settled["a_mw"] > 0, sp - FEE_PER_MWH, 0.0)
-            e_net = np.where(settled["ens_mw"] > 0, sp - FEE_PER_MWH, 0.0)
+            a_mw_s = settled["a_mw"].to_numpy(dtype=float)
+            e_mw_s = settled["ens_mw"].to_numpy(dtype=float)
+            a_net = a_mw_s * sp - np.abs(a_mw_s) * FEE_PER_MWH
+            e_net = e_mw_s * sp - np.abs(e_mw_s) * FEE_PER_MWH
             n_days = int(settled["operating_date"].nunique())
             summary["model_a"]["settled_days"] = n_days
             summary["model_a"]["net_pnl"] = round(float(a_net.sum()), 2)
-            summary["model_a"]["win_rate"] = round(float((a_net[settled["a_mw"] > 0] > 0).mean()), 3) if (settled["a_mw"] > 0).any() else None
+            summary["model_a"]["win_rate"] = round(float((a_net[a_mw_s != 0] > 0).mean()), 3) if (a_mw_s != 0).any() else None
             summary["challenger"]["settled_days"] = n_days
             summary["challenger"]["net_pnl"] = round(float(e_net.sum()), 2)
-            summary["challenger"]["win_rate"] = round(float((e_net[settled["ens_mw"] > 0] > 0).mean()), 3) if (settled["ens_mw"] > 0).any() else None
+            summary["challenger"]["win_rate"] = round(float((e_net[e_mw_s != 0] > 0).mean()), 3) if (e_mw_s != 0).any() else None
             if summary["challenger"]["net_pnl"] > summary["model_a"]["net_pnl"]:
                 summary["leader"] = "Challenger (ENS_ABC_avg_risk)"
             elif summary["model_a"]["net_pnl"] > summary["challenger"]["net_pnl"]:

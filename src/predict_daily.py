@@ -221,9 +221,13 @@ def predict_day(
         sarr = np.full((24, 3), np.nan)
         spike_prob = np.full(24, np.nan)
 
-    # Recommended virtual bid (INC Only + Spike Filter, 1 MW flat; primary v2 strategy)
-    bid_side = np.where((sarr[:, 1] > 2.0) & (spike_prob < 0.15), "INC", "SKIP")
-    bid_mw = np.where(bid_side == "INC", 1.0, 0.0)
+    # Recommended virtual bid: INC (> $2) or selective DEC (< -$5), both with spike_prob < 15%
+    bid_side = np.where(
+        (sarr[:, 1] > 2.0) & (spike_prob < 0.15),
+        "INC",
+        np.where((sarr[:, 1] < -5.0) & (spike_prob < 0.15), "DEC", "SKIP"),
+    )
+    bid_mw = np.where(bid_side == "INC", 1.0, np.where(bid_side == "DEC", -1.0, 0.0))
 
     ct_dt = df["interval_start"].dt.tz_convert(CT_TZ)
     out = pd.DataFrame(
