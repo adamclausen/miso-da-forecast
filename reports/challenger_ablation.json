@@ -1,0 +1,62 @@
+{
+  "folds": 18,
+  "fee_per_mwh": 0.5,
+  "variants": {
+    "A_baseline": {
+      "name": "A_baseline",
+      "n_features": 86,
+      "spread_mae": 18.603,
+      "spike_auc": 0.829,
+      "active_hours": 8975,
+      "net_pnl": 28065.62,
+      "return_pct": 28.07,
+      "win_rate": 0.678,
+      "sharpe_daily": 1.58,
+      "max_drawdown": -10574.16,
+      "daily_cvar_95": -1398.88,
+      "worst_hour_pnl": -1980.92
+    },
+    "B_plus_wind": {
+      "name": "B_plus_wind",
+      "n_features": 92,
+      "spread_mae": 18.497,
+      "spike_auc": 0.842,
+      "active_hours": 8677,
+      "net_pnl": 17128.92,
+      "return_pct": 17.13,
+      "win_rate": 0.685,
+      "sharpe_daily": 0.82,
+      "max_drawdown": -11859.38,
+      "daily_cvar_95": -1661.89,
+      "worst_hour_pnl": -6449.67
+    },
+    "C_plus_gas": {
+      "name": "C_plus_gas",
+      "n_features": 90,
+      "spread_mae": 18.445,
+      "spike_auc": 0.837,
+      "active_hours": 9054,
+      "net_pnl": 24019.41,
+      "return_pct": 24.02,
+      "win_rate": 0.682,
+      "sharpe_daily": 1.19,
+      "max_drawdown": -15570.87,
+      "daily_cvar_95": -1560.28,
+      "worst_hour_pnl": -1980.92
+    },
+    "D_wind_and_gas": {
+      "name": "D_wind_and_gas",
+      "n_features": 96,
+      "spread_mae": 18.386,
+      "spike_auc": 0.826,
+      "active_hours": 8728,
+      "net_pnl": 15835.39,
+      "return_pct": 15.84,
+      "win_rate": 0.689,
+      "sharpe_daily": 0.7,
+      "max_drawdown": -15583.03,
+      "daily_cvar_95": -1801.1,
+      "worst_hour_pnl": -6449.67
+    }
+  }
+}
