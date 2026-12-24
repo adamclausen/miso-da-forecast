@@ -174,47 +174,105 @@ def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
     grp = m[m["operating_date"] == yd].sort_values("est_he")
 
     summaries: dict[str, tuple[float, float, str]] = {}
-    sections: list[str] = []
-    for key, label, mw_c, sp_c, pill_cls in [
-        ("a", "Model A (Base)", "a_mw", "a_spread_p50", "pill-a"),
-        ("d", "Model D (Solar+Outages)", "d_mw", "d_spread_p50", "pill-d"),
-        ("c", "Ensemble (ABCD)", "ens_mw", "ens_spread_p50", "pill-c"),
+    tab_btns: list[str] = []
+    tab_panels: list[str] = []
+    first_tab = True
+    for key, label, short_lbl, mw_c, sp_c, pill_cls in [
+        ("a", "Model A (Base)", "Model A", "a_mw", "a_spread_p50", "pill-a"),
+        ("d", "Model D (Solar+Outages)", "Model D", "d_mw", "d_spread_p50", "pill-d"),
+        ("c", "Ensemble (ABCD)", "Ensemble", "ens_mw", "ens_spread_p50", "pill-c"),
     ]:
         if mw_c not in grp.columns:
             continue
         mw_arr = grp[mw_c].to_numpy(dtype=float)
+        sp_pred_arr = grp[sp_c].to_numpy(dtype=float)
         sp_act = (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float)
         net_arr = mw_arr * sp_act - np.abs(mw_arr) * FEE_PER_MWH
+        est_arr = mw_arr * sp_pred_arr - np.abs(mw_arr) * FEE_PER_MWH
+        active_mask = mw_arr != 0
         tot = float(net_arr.sum())
+        est_tot = float(est_arr.sum())
         notional = float(np.sum(np.abs(mw_arr) * grp["actual_da"].to_numpy(dtype=float)))
         roi = (tot / notional * 100.0) if notional > 0 else 0.0
         col = "#10b981" if tot >= 0 else "#ef4444"
         summaries[key] = (tot, roi, col)
 
+        n_traded = int(active_mask.sum())
+        n_wins = int((net_arr[active_mask] > 0).sum()) if n_traded else 0
+        win_pct = (n_wins / n_traded * 100.0) if n_traded else 0.0
+        best_hr = float(net_arr[active_mask].max()) if n_traded else 0.0
+        worst_hr = float(net_arr[active_mask].min()) if n_traded else 0.0
+
         trs: list[str] = []
+        note_trs: list[str] = []
         for _, hr in grp.iterrows():
             mw_v = float(hr[mw_c])
             if mw_v == 0:
                 continue
             side = "INC" if mw_v > 0 else "DEC"
-            pos_tag = "<span class='tag-buy'>INC</span>" if side == "INC" else "<span style='color:#60a5fa; font-family:JetBrains Mono,monospace; font-weight:600;'>DEC</span>"
+            pos_tag = (
+                "<span class='tag-buy'>INC</span>"
+                if side == "INC"
+                else "<span style='color:#60a5fa; font-family:JetBrains Mono,monospace; font-weight:600; font-size:0.76rem;'>DEC</span>"
+            )
             ada, art = float(hr["actual_da"]), float(hr["actual_rt"])
             psp = float(hr[sp_c])
-            pnl_v = mw_v * (ada - art) - abs(mw_v) * FEE_PER_MWH
+            asp = ada - art
+            pnl_v = mw_v * asp - abs(mw_v) * FEE_PER_MWH
             pcls = "pos" if pnl_v >= 0 else "neg"
+            scls = "pos" if asp >= 0 else "neg"
             why = _outcome_reason(side, psp, ada, art, pnl_v)
             tw = _format_ct_window(str(hr.get("interval_start_ct", "")), int(hr["est_he"]))
             trs.append(
-                f"<tr><td style='white-space:nowrap;'>{tw}</td><td>{pos_tag}</td>"
-                f"<td>${ada:.2f} / ${art:.2f}</td><td class='{pcls}'>${pnl_v:+,.2f}</td>"
-                f"<td style='color:#cbd5e1;'>{why}</td></tr>"
+                f"<tr>"
+                f"<td style='white-space:nowrap;'>{tw}</td>"
+                f"<td style='white-space:nowrap;'>{pos_tag}</td>"
+                f"<td class='mono' style='text-align:right; white-space:nowrap;'>${ada:.2f}</td>"
+                f"<td class='mono' style='text-align:right; white-space:nowrap;'>${art:.2f}</td>"
+                f"<td class='{scls}' style='text-align:right; white-space:nowrap; font-weight:500;'>${asp:+.2f}</td>"
+                f"<td class='mono' style='text-align:right; white-space:nowrap; color:#9ca3af;'>${psp:+.2f}</td>"
+                f"<td class='{pcls}' style='text-align:right; white-space:nowrap;'>${pnl_v:+,.2f}</td>"
+                f"</tr>"
             )
-        sections.append(
-            f"<div style='margin-top:14px;'>"
-            f"<div style='margin-bottom:6px;'><span class='pill {pill_cls}'>{label}</span> · "
-            f"<span class='mono' style='color:{col}; font-weight:600;'>${tot:+,.2f} ({roi:+.1f}% on notional)</span></div>"
-            f"<div class='scroll-x'><table><thead><tr><th>Window</th><th>Side</th><th>DA / RT</th><th>Net P&amp;L</th><th>Why It Made / Lost Money</th></tr></thead>"
-            f"<tbody>{''.join(trs) or '<tr><td colspan=\"5\">No bids placed.</td></tr>'}</tbody></table></div></div>"
+            note_trs.append(
+                f"<tr><td style='white-space:nowrap;'>{tw}</td><td class='{pcls}' style='white-space:nowrap;'>${pnl_v:+,.2f}</td><td style='color:#cbd5e1;'>{why}</td></tr>"
+            )
+
+        active_cls = " active" if first_tab else ""
+        first_tab = False
+        tab_btns.append(
+            f"<button class='tab-btn{active_cls}' onclick=\"switchTab('yd-tab-{key}', this)\">"
+            f"<span class='{pill_cls}'>{short_lbl}</span> · <span style='color:{col};'>${tot:+,.2f}</span>"
+            f"</button>"
+        )
+        strip_html = (
+            f"<div class='yd-strip'>"
+            f"<div><span class='yd-lbl'>Net P&amp;L</span><span class='mono' style='color:{col}; font-weight:600;'>${tot:+,.2f}</span></div>"
+            f"<div><span class='yd-lbl'>ROI (Notional)</span><span class='mono'>{roi:+.1f}%</span></div>"
+            f"<div><span class='yd-lbl'>Win Rate</span><span class='mono'>{n_wins}/{n_traded} ({win_pct:.0f}%)</span></div>"
+            f"<div><span class='yd-lbl'>Est. vs Actual</span><span class='mono'>${est_tot:+,.2f} / ${tot:+,.2f}</span></div>"
+            f"<div><span class='yd-lbl'>Best / Worst</span><span class='mono'><span style='color:#10b981;'>${best_hr:+,.2f}</span> / <span style='color:{'#10b981' if worst_hr>=0 else '#ef4444'};'>${worst_hr:+,.2f}</span></span></div>"
+            f"</div>"
+        )
+        tab_panels.append(
+            f"<div class='tab-panel{active_cls}' id='yd-tab-{key}'>"
+            f"{strip_html}"
+            f"<div class='scroll-x'>"
+            f"<table><thead><tr>"
+            f"<th>Window</th><th>Side</th>"
+            f"<th style='text-align:right;'>DA</th><th style='text-align:right;'>RT</th>"
+            f"<th style='text-align:right;'>Actual Sprd</th><th style='text-align:right;'>Est. Sprd</th>"
+            f"<th style='text-align:right; white-space:nowrap;'>Net P&amp;L</th>"
+            f"</tr></thead>"
+            f"<tbody>{''.join(trs) or '<tr><td colspan=\"7\">No bids placed.</td></tr>'}</tbody></table>"
+            f"</div>"
+            f"<details class='drawer' style='margin-top:10px;'>"
+            f"<summary>▸ Show formula &amp; plain-English hour notes</summary>"
+            f"<div class='meta' style='margin-bottom:6px;'><b>INC</b> = (DA − RT) − $0.50 fee · <b>DEC</b> = (RT − DA) − $0.50 fee · Spread shown as <code>DA − RT</code>.</div>"
+            f"<div class='scroll-x'><table><thead><tr><th>Window</th><th>Net P&amp;L</th><th>Summary</th></tr></thead>"
+            f"<tbody>{''.join(note_trs) or '<tr><td colspan=\"3\">No bids placed.</td></tr>'}</tbody></table></div>"
+            f"</details>"
+            f"</div>"
         )
 
     a_tot, a_roi, a_col = summaries["a"]
@@ -231,8 +289,9 @@ def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
     )
     modal_html = (
         f"<div class='modal-title'>Settled Results — {yd} (MISO MINN.HUB)</div>"
-        f"<div class='meta' style='margin-top:2px;'>Realized profit/loss per hourly bid · $0.50/MWh fee included · ROI vs. DA notional</div>"
-        + "".join(sections)
+        f"<div class='meta' style='margin-top:2px; margin-bottom:10px;'>Realized profit/loss per hourly bid · 1 MW flat · $0.50/MWh fee included · switch tabs to compare models</div>"
+        f"<div class='tabs'>{''.join(tab_btns)}</div>"
+        + "".join(tab_panels)
     )
     return tile_html, modal_html, yd
 
@@ -283,12 +342,23 @@ def _build_ledger_rows(reports_dir: Path) -> tuple[str, str, str]:
 
     idx_counter = [0]
 
+    today_ct = pd.Timestamp.now(tz="America/Chicago").strftime("%Y-%m-%d")
+
+    def _status_badge(op_d: str, settled: bool) -> str:
+        if settled:
+            return "<span class='st-badge st-settled'>Settled</span>"
+        if op_d == today_ct:
+            return "<span class='st-badge st-live'>In Delivery</span>"
+        if op_d > today_ct:
+            return "<span class='st-badge st-pre'>Pre-Market</span>"
+        return "<span class='st-badge st-wait'>Awaiting RT</span>"
+
     def _rows_for_dates(target_dates: list[str]) -> str:
         parts: list[str] = []
         for op_d in target_dates:
             grp = clog[clog["operating_date"] == op_d].sort_values("est_he")
             settled = grp["actual_da"].notna().all() and grp["actual_rt"].notna().all()
-            badge = "Settled" if settled else "Pending"
+            badge = _status_badge(str(op_d), settled)
             for m_label, mw_c, sp_c, risk_c, pill_cls in model_specs:
                 if mw_c not in grp.columns:
                     continue
@@ -383,7 +453,7 @@ def _build_ledger_rows(reports_dir: Path) -> tuple[str, str, str]:
                 exp_n = float(np.sum(mw_a * sp_a - np.abs(mw_a) * FEE_PER_MWH))
                 cells.append(f"<td class='mono'>est ${exp_n:,.2f} <span class='muted'>({hrs}h)</span></td>")
         hist_parts.append(
-            f"<tr><td class='mono'><b>{op_d}</b></td><td>{'Settled' if settled else 'Pending'}</td>{''.join(cells)}</tr>"
+            f"<tr><td class='mono'><b>{op_d}</b></td><td>{_status_badge(str(op_d), settled)}</td>{''.join(cells)}</tr>"
         )
     history_html = "".join(hist_parts) or "<tr><td colspan='5'>No history yet.</td></tr>"
     return latest_html, yesterday_html, history_html
@@ -788,6 +858,22 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     .tab-btn.active {{ background: #1e293b; color: #f3f4f6; border-color: #3b82f6; }}
     .tab-panel {{ display: none; }}
     .tab-panel.active {{ display: block; }}
+    .st-badge {{
+      display: inline-block; padding: 2px 7px; border-radius: 3px; white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 600;
+      border: 1px solid transparent; letter-spacing: 0.02em;
+    }}
+    .st-settled {{ color: #10b981; background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.28); }}
+    .st-live {{ color: #f59e0b; background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.28); }}
+    .st-pre {{ color: #60a5fa; background: rgba(59,130,246,0.08); border-color: rgba(59,130,246,0.28); }}
+    .st-wait {{ color: #9ca3af; background: rgba(156,163,175,0.08); border-color: rgba(156,163,175,0.25); }}
+    .yd-strip {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 1px; background: #232a36; border: 1px solid #232a36; border-radius: 3px;
+      margin-bottom: 12px; overflow: hidden;
+    }}
+    .yd-strip > div {{ background: #0d1118; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 0.84rem; }}
+    .yd-lbl {{ font-size: 0.65rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }}
     .scroll-x {{ overflow-x: auto; }}
     details.drawer > summary {{
       cursor: pointer; font-weight: 600; font-size: 0.78rem; color: #60a5fa;
@@ -910,7 +996,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <button class="tab-btn" onclick="switchTab('tab-hist', this)">All History (1 Row/Day)</button>
       </div>
       <div class="tab-panel active" id="tab-latest">
-        <div class="meta" style="margin-bottom: 8px;">Upcoming locked-in bids (click any row to inspect hours &amp; rationale) · 1 MW INC/DEC · $0.50/MWh fee</div>
+        <div class="meta" style="margin-bottom: 8px;"><b>Pre-Market</b> = upcoming bids due 09:30 CT today · <b>In Delivery</b> = locked yesterday, delivering today (click any row for hourly bids)</div>
         <div class="scroll-x">
           <table>
             <thead><tr><th>Date</th><th>Model</th><th>Status</th><th>Bids</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th><th>Details</th></tr></thead>
@@ -1006,8 +1092,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
   </div>
   <script>
     function switchTab(id, btn) {{
-      document.querySelectorAll('.tab-panel').forEach(function(p) {{ p.classList.remove('active'); }});
-      document.querySelectorAll('.tab-btn').forEach(function(b) {{ b.classList.remove('active'); }});
+      var scope = btn ? (btn.closest('.card, .modal-box') || document) : document;
+      scope.querySelectorAll('.tab-panel').forEach(function(p) {{ p.classList.remove('active'); }});
+      scope.querySelectorAll('.tab-btn').forEach(function(b) {{ b.classList.remove('active'); }});
       var panel = document.getElementById(id);
       if (panel) panel.classList.add('active');
       if (btn) btn.classList.add('active');
