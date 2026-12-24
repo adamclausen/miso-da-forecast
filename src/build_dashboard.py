@@ -47,6 +47,21 @@ def _fig_html(fig: go.Figure, include_plotlyjs: str | bool = False) -> str:
     )
 
 
+def _desk_layout(fig: go.Figure, height: int = 330, b: int = 70, l: int = 58, r: int = 20, yaxis_title: str = "", xaxis_title: str = "") -> None:
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#131722",
+        plot_bgcolor="#131722",
+        font=dict(family="Inter, -apple-system, BlinkMacSystemFont, sans-serif", size=11, color="#94a3b8"),
+        height=height,
+        margin=dict(l=l, r=r, t=14, b=b),
+        xaxis=dict(title=xaxis_title, gridcolor="rgba(255,255,255,0.04)", zerolinecolor="rgba(255,255,255,0.08)", linecolor="#232a36"),
+        yaxis=dict(title=yaxis_title, gridcolor="rgba(255,255,255,0.05)", zerolinecolor="rgba(255,255,255,0.10)", linecolor="#232a36"),
+        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5, font=dict(size=10, color="#94a3b8")),
+        hoverlabel=dict(bgcolor="#1e2430", bordercolor="#334155", font=dict(family="JetBrains Mono, monospace", size=11, color="#e2e8f0")),
+    )
+
+
 def _compute_equity_series(oof: pd.DataFrame, mw: np.ndarray) -> pd.Series:
     net = mw * oof["da_rt_spread"].to_numpy(dtype=float) - np.abs(mw) * FEE_PER_MWH
     daily = pd.DataFrame({"operating_date": oof["operating_date"], "net": net}).groupby("operating_date", sort=True)["net"].sum()
@@ -274,16 +289,13 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         hl_html = "<li style='color:#94a3b8; font-size:0.85rem;'>No recent headlines fetched yet.</li>"
 
     b_level = str(brief.get("level", "GREEN")).upper()
-    b_styles = {
-        "RED": ("rgba(239,68,68,0.2)", "#ef4444"),
-        "AMBER": ("rgba(245,158,11,0.18)", "#f59e0b"),
-        "GREEN": ("rgba(16,185,129,0.14)", "#10b981"),
-    }
-    b_bg, b_border = b_styles.get(b_level, b_styles["GREEN"])
+    b_colors = {"RED": "#ef4444", "AMBER": "#f59e0b", "GREEN": "#10b981"}
+    b_col = b_colors.get(b_level, "#10b981")
     brief_html = (
-        f"<div style='padding:10px 14px; border-radius:8px; margin-bottom:16px; background:{b_bg}; border:1px solid {b_border}; font-size:0.88rem;'>"
-        f"<b>Daily Risk Brief [{b_level}]:</b> {brief.get('summary', 'No brief generated yet.')}"
-        f" <span style='color:#94a3b8; font-size:0.76rem;'>({brief.get('source', '')})</span></div>"
+        f"<div class='brief-line' style='border-left: 3px solid {b_col};'>"
+        f"<span class='mono' style='color:{b_col}; font-weight:600; margin-right:8px;'>RISK {b_level}</span>"
+        f"<span>{brief.get('summary', 'No brief generated yet.')}</span>"
+        f" <span class='muted mono' style='font-size:0.73rem;'>[{brief.get('source', '')}]</span></div>"
         if brief else ""
     )
 
@@ -298,11 +310,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         if "bid_side" in fc.columns:
             for h in fc.loc[fc["bid_side"] == "INC", "est_he"].astype(int):
                 fig_fc.add_vrect(x0=h - 0.45, x1=h + 0.45, fillcolor="rgba(16, 185, 129, 0.14)", line_width=0)
-    fig_fc.update_layout(
-        xaxis_title="Hour Ending (Fixed EST)", yaxis_title="$/MWh",
-        template="plotly_dark", height=360, margin=dict(l=55, r=20, t=20, b=80),
-        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5),
-    )
+    _desk_layout(fig_fc, height=340, b=78, yaxis_title="$/MWh", xaxis_title="Hour Ending (Fixed EST)")
 
     # Chart 2 (NEW): Regional Wind Forecast (MISO North MW + 100m wind speed)
     fig_wind = make_subplots(specs=[[{"secondary_y": True}]])
@@ -330,13 +338,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
             go.Scatter(x=wc_ct, y=wc_g["wind_speed_100m"], mode="lines", name="Corridor 100m Speed (m/s)", line=dict(color="#34d399", width=2.0)),
             secondary_y=True,
         )
-    fig_wind.update_yaxes(title_text="Wind Output (MW)", secondary_y=False)
-    fig_wind.update_yaxes(title_text="Wind Speed (m/s)", secondary_y=True)
-    fig_wind.update_layout(
-        xaxis_title="Time (America/Chicago)",
-        template="plotly_dark", height=340, margin=dict(l=60, r=60, t=20, b=85),
-        legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5),
-    )
+    _desk_layout(fig_wind, height=320, b=80, l=58, r=58, xaxis_title="Time (America/Chicago)")
+    fig_wind.update_yaxes(title_text="Wind Output (MW)", gridcolor="rgba(255,255,255,0.05)", linecolor="#232a36", secondary_y=False)
+    fig_wind.update_yaxes(title_text="Wind Speed (m/s)", showgrid=False, linecolor="#232a36", secondary_y=True)
 
     # Chart 3 (NEW): Henry Hub Daily Natural Gas Spot Price (trailing 180 days)
     fig_gas = go.Figure()
@@ -351,10 +355,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         fig_gas.add_trace(
             go.Scatter(x=gas["gas_date"], y=gas["hh_price"], mode="lines+markers", marker=dict(size=3), line=dict(color="#f59e0b", width=2.2), name="Henry Hub Spot ($/MMBtu)")
         )
-    fig_gas.update_layout(
-        xaxis_title="Date", yaxis_title="$/MMBtu",
-        template="plotly_dark", height=300, margin=dict(l=55, r=20, t=20, b=55),
-    )
+    _desk_layout(fig_gas, height=280, b=48, yaxis_title="$/MMBtu", xaxis_title="Date")
 
     # Chart 4: $100K Backtest Equity Curve
     p50 = oof["spread_p50"].to_numpy(dtype=float)
@@ -377,11 +378,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     ]:
         fig_eq.add_trace(go.Scatter(x=dt_eq, y=eq.values, mode="lines", name=lbl, line=dict(color=color, width=lw)))
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
-    fig_eq.update_layout(
-        xaxis_title="Operating Date", yaxis_title="Account Equity ($)",
-        template="plotly_dark", height=360, margin=dict(l=65, r=20, t=20, b=95),
-        legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5),
-    )
+    _desk_layout(fig_eq, height=345, b=88, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
     # Chart 5: LMP Components
     fig_comp = go.Figure()
@@ -389,11 +386,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         fig_comp.add_trace(go.Bar(x=fc["est_he"], y=fc["pred_mec_p50"], name="Energy (MEC)", marker_color="#3b82f6"))
         fig_comp.add_trace(go.Bar(x=fc["est_he"], y=fc["pred_mcc_p50"], name="Congestion (MCC)", marker_color="#f59e0b"))
         fig_comp.add_trace(go.Bar(x=fc["est_he"], y=fc["pred_mlc_p50"], name="Loss (MLC)", marker_color="#a855f7"))
-    fig_comp.update_layout(
-        xaxis_title="Hour Ending (Fixed EST)", yaxis_title="$/MWh", barmode="relative",
-        template="plotly_dark", height=310, margin=dict(l=55, r=20, t=20, b=80),
-        legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5),
-    )
+    _desk_layout(fig_comp, height=295, b=76, yaxis_title="$/MWh", xaxis_title="Hour Ending (Fixed EST)")
+    fig_comp.update_layout(barmode="relative")
 
     # Chart 6: Seasonal DA MAE
     seasons = ["Winter (DJF)", "Spring (MAM)", "Summer (JJA)", "Fall (SON)"]
@@ -405,11 +399,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     ]:
         vals = [mm["by_season"][key].get(s, {}).get("mae", None) for s in seasons]
         fig_seas.add_trace(go.Bar(x=seasons, y=vals, name=lbl, marker_color=color))
-    fig_seas.update_layout(
-        yaxis_title="MAE ($/MWh)", barmode="group",
-        template="plotly_dark", height=310, margin=dict(l=55, r=20, t=20, b=75),
-        legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="center", x=0.5),
-    )
+    _desk_layout(fig_seas, height=295, b=72, yaxis_title="MAE ($/MWh)")
+    fig_seas.update_layout(barmode="group")
 
     # Build monthly backtest breakdown table (from spread_oof.parquet) — active INC (>$2) + Selective DEC (<-$5)
     oof_bt = oof.copy()
@@ -452,10 +443,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     comp_m = mm["overall"]["comp_resid"]
     drift = bool(lm.get("drift_alert", False))
     drift_msg = lm.get("drift_message", "Live track record initializing.")
-    banner_bg = "#7f1d1d" if drift else "#064e3b"
-    banner_border = "#ef4444" if drift else "#10b981"
+    drift_dot = "#ef4444" if drift else "#10b981"
     updated_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    last_retrain = rh[-1]["timestamp_utc"][:10] if rh else "Initial Phase 3 fit"
+    last_retrain = rh[-1]["timestamp_utc"][:10] if rh else "Initial fit"
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -463,44 +453,88 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Minnesota Wholesale Power — Day-Ahead Virtual Trading</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
-    body {{ margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-    .wrap {{ max-width: 1180px; margin: 0 auto; }}
-    header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }}
-    h1 {{ margin: 0; font-size: 1.5rem; color: #f8fafc; }}
-    .meta {{ color: #94a3b8; font-size: 0.86rem; }}
-    .banner {{ padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; background: {banner_bg}; border: 1px solid {banner_border}; font-size: 0.9rem; }}
-    .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 16px; }}
-    .kpi {{ background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }}
-    .kpi .label {{ font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }}
-    .kpi .value {{ font-size: 1.3rem; font-weight: 700; margin-top: 4px; color: #f8fafc; }}
-    .kpi .sub {{ font-size: 0.78rem; color: #94a3b8; margin-top: 3px; }}
-    .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 16px; min-width: 0; overflow: hidden; }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0; padding: 18px 20px 32px;
+      background: #0b0e14; color: #d1d5db;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px; -webkit-font-smoothing: antialiased;
+    }}
+    .mono {{ font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }}
+    .muted {{ color: #6b7280; }}
+    .wrap {{ max-width: 1220px; margin: 0 auto; }}
+    header {{
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid #232a36;
+    }}
+    h1 {{ margin: 0; font-size: 1.25rem; font-weight: 600; color: #f3f4f6; letter-spacing: -0.01em; }}
+    .meta {{ color: #6b7280; font-size: 0.78rem; }}
+    .status-strip {{
+      display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+      padding: 7px 12px; margin-bottom: 10px;
+      background: #131722; border: 1px solid #232a36; border-radius: 3px;
+      font-size: 0.76rem; color: #9ca3af;
+    }}
+    .dot {{ display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }}
+    .brief-line {{
+      padding: 8px 12px; margin-bottom: 12px;
+      background: #131722; border: 1px solid #232a36; border-radius: 3px;
+      font-size: 0.82rem; color: #d1d5db; line-height: 1.45;
+    }}
+    .kpis {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 1px; background: #232a36; border: 1px solid #232a36; border-radius: 3px;
+      margin-bottom: 12px; overflow: hidden;
+    }}
+    .kpi {{ background: #131722; padding: 12px 14px; }}
+    .kpi .label {{ font-size: 0.69rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }}
+    .kpi .value {{
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums;
+      font-size: 1.22rem; font-weight: 600; margin-top: 4px; color: #f3f4f6;
+    }}
+    .kpi .sub {{ font-size: 0.73rem; color: #6b7280; margin-top: 3px; font-variant-numeric: tabular-nums; }}
+    .card {{
+      background: #131722; border: 1px solid #232a36; border-radius: 3px;
+      padding: 12px 14px; margin-bottom: 12px; min-width: 0; overflow: hidden;
+    }}
     .card .plotly-graph-div, .card .js-plotly-plot {{ width: 100% !important; }}
-    .card h3 {{ margin: 0 0 8px 0; font-size: 1rem; font-weight: 600; color: #f8fafc; }}
-    table {{ width: 100%; border-collapse: collapse; font-size: 0.84rem; }}
-    th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid #334155; vertical-align: top; }}
-    th {{ color: #94a3b8; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }}
-    .pos {{ color: #34d399; font-weight: 600; }}
-    .neg {{ color: #f87171; font-weight: 600; }}
-    .pill {{ display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }}
-    .pill-a {{ background: rgba(59, 130, 246, 0.2); color: #93c5fd; }}
-    .pill-c {{ background: rgba(245, 158, 11, 0.2); color: #fcd34d; }}
-    .ledger-row {{ cursor: pointer; }}
-    .ledger-row:hover {{ background: rgba(59, 130, 246, 0.12); }}
-    .detail-row {{ display: none; background: #0f172a; }}
+    .card h3 {{
+      margin: 0 0 8px 0; font-size: 0.8rem; font-weight: 600; color: #e5e7eb;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      padding-bottom: 6px; border-bottom: 1px solid #1e2430;
+    }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }}
+    th, td {{ text-align: left; padding: 7px 9px; border-bottom: 1px solid #1e2430; vertical-align: top; }}
+    th {{
+      color: #6b7280; font-weight: 600; font-size: 0.69rem;
+      text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #2a3140;
+    }}
+    .pos {{ color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 600; }}
+    .neg {{ color: #ef4444; font-family: 'JetBrains Mono', monospace; font-weight: 600; }}
+    .pill {{ font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.01em; }}
+    .pill-a {{ color: #60a5fa; }}
+    .pill-c {{ color: #f59e0b; }}
+    .ledger-row {{ cursor: pointer; transition: background 0.1s ease; }}
+    .ledger-row:hover {{ background: #1a202c; }}
+    .detail-row {{ display: none; background: #0d1118; }}
     .detail-row.open {{ display: table-row; }}
-    .detail-box {{ padding: 12px 14px; border-left: 3px solid #3b82f6; }}
-    .tag-buy {{ color: #34d399; font-weight: 600; }}
-    .btn-link {{ color: #60a5fa; font-size: 0.82rem; text-decoration: underline; white-space: nowrap; }}
+    .detail-box {{ padding: 10px 14px; border-left: 2px solid #3b82f6; }}
+    .tag-buy {{ color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 0.76rem; }}
+    .btn-link {{ color: #60a5fa; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; text-decoration: none; white-space: nowrap; }}
+    .btn-link:hover {{ text-decoration: underline; }}
     .scroll-x {{ overflow-x: auto; }}
     details.drawer > summary {{
-      cursor: pointer; font-weight: 600; font-size: 0.96rem; color: #93c5fd;
-      list-style: none; padding: 4px 0;
+      cursor: pointer; font-weight: 600; font-size: 0.78rem; color: #60a5fa;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      list-style: none; padding: 6px 0 2px; border-top: 1px solid #1e2430;
     }}
     details.drawer > summary::-webkit-details-marker {{ display: none; }}
-    details.drawer[open] > summary {{ margin-bottom: 12px; }}
-    footer {{ color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 20px; }}
+    details.drawer[open] > summary {{ margin-bottom: 10px; }}
+    footer {{ color: #4b5563; font-size: 0.72rem; text-align: center; margin-top: 16px; letter-spacing: 0.02em; }}
   </style>
 </head>
 <body>
@@ -508,11 +542,17 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     <header>
       <div>
         <h1>Minnesota Wholesale Power — Day-Ahead Virtual Trading</h1>
-        <div class="meta" style="margin-top: 3px;">MISO Minnesota Hub (MINN.HUB) · Twin Cities &amp; Upper Midwest · Financial Paper Desk</div>
+        <div class="meta" style="margin-top: 2px;">MISO MINN.HUB · Twin Cities &amp; Upper Midwest · Financial Paper Desk</div>
       </div>
-      <div class="meta">Updated {updated_utc} · Last model check: {last_retrain}</div>
+      <div class="meta mono">UPD {updated_utc} · MODEL {last_retrain}</div>
     </header>
-    <div class="banner">{drift_msg}</div>
+    <div class="status-strip mono">
+      <span><span class="dot" style="background:{drift_dot};"></span>{drift_msg}</span>
+      <span><span class="dot" style="background:{b_col};"></span>RISK: <b style="color:{b_col};">{b_level}</b></span>
+      <span>HUB: <b style="color:#e5e7eb;">MINN.HUB</b></span>
+      <span>HH GAS: <b style="color:#e5e7eb;">{latest_gas_str}</b></span>
+      <span>DA CUTOFF: <b style="color:#e5e7eb;">09:30 CT</b></span>
+    </div>
     {brief_html}
     <div class="kpis">
       <div class="kpi">
