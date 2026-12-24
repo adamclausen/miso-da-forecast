@@ -578,26 +578,34 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         )
     _desk_layout(fig_gas, height=280, b=48, yaxis_title="$/MMBtu", xaxis_title="Date")
 
-    # Chart 4: $100K Backtest Equity Curve
-    p50 = oof["spread_p50"].to_numpy(dtype=float)
-    width = np.clip((oof["spread_p90"] - oof["spread_p10"]).to_numpy(dtype=float), 1.0, None)
-    sp = oof["spike_prob"].to_numpy(dtype=float)
+    # Chart 4: $100K Backtest Equity Curve (3 live models vs Always INC)
+    def _active_mw(df_oof: pd.DataFrame) -> np.ndarray:
+        p = df_oof["spread_p50"].to_numpy(dtype=float)
+        s = df_oof["spike_prob"].to_numpy(dtype=float)
+        return np.where((p > 2.0) & (s < 0.15), 1.0, np.where((p < -5.0) & (s < 0.15), -1.0, 0.0))
+
     eq_always = _compute_equity_series(oof, np.ones(len(oof)))
-    eq_p50 = _compute_equity_series(oof, np.where(p50 > 2.0, 1.0, np.where(p50 < -2.0, -1.0, 0.0)))
-    eq_inc_f = _compute_equity_series(oof, np.where((p50 > 2.0) & (sp < 0.15), 1.0, 0.0))
-    eq_inc_dec = _compute_equity_series(oof, np.where((p50 > 2.0) & (sp < 0.15), 1.0, np.where((p50 < -5.0) & (sp < 0.15), -1.0, 0.0)))
-    raw_sz = np.clip(20.0 / width, 0.5, 3.0)
-    eq_rs = _compute_equity_series(oof, np.where((p50 > 3.0) & (sp < 0.15), raw_sz, np.where((p50 < -3.0) & (sp < 0.15), -raw_sz, 0.0)))
+    eq_a = _compute_equity_series(oof, _active_mw(oof))
+    oof_d_path = reports_dir / "spread_oof_d.parquet"
+    oof_ens_path = reports_dir / "spread_oof_ens.parquet"
 
     fig_eq = go.Figure()
     dt_eq = pd.to_datetime(eq_always.index)
-    for eq, lbl, color, lw in [
-        (eq_inc_dec, "INC (>$2) + Selective DEC (<-$5) [Active Rule]", "#38bdf8", 2.8),
-        (eq_inc_f, "INC Only + Spike Filter (1 MW)", "#3b82f6", 1.8),
-        (eq_rs, "Risk-Sized INC/DEC (0.5–3 MW)", "#f59e0b", 1.6),
-        (eq_always, "Always INC Benchmark (1 MW)", "#94a3b8", 1.4),
-    ]:
-        fig_eq.add_trace(go.Scatter(x=dt_eq, y=eq.values, mode="lines", name=lbl, line=dict(color=color, width=lw)))
+    traces: list[tuple[pd.Series, str, str, float]] = [
+        (eq_a, f"Model A (Base) [${eq_a.iloc[-1]:,.0f}]", "#3b82f6", 2.2),
+    ]
+    if oof_d_path.exists():
+        oof_d = pd.read_parquet(oof_d_path)
+        eq_d = _compute_equity_series(oof_d, _active_mw(oof_d))
+        traces.insert(0, (eq_d, f"Model D (Solar+Outages) [${eq_d.iloc[-1]:,.0f}]", "#10b981", 2.5))
+    if oof_ens_path.exists():
+        oof_ens = pd.read_parquet(oof_ens_path)
+        eq_ens = _compute_equity_series(oof_ens, _active_mw(oof_ens))
+        traces.append((eq_ens, f"Ensemble (ABCD) [${eq_ens.iloc[-1]:,.0f}]", "#f59e0b", 2.0))
+    traces.append((eq_always, f"Always INC Benchmark [${eq_always.iloc[-1]:,.0f}]", "#94a3b8", 1.4))
+
+    for eq, lbl, color, lw in traces:
+        fig_eq.add_trace(go.Scatter(x=pd.to_datetime(eq.index), y=eq.values, mode="lines", name=lbl, line=dict(color=color, width=lw)))
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
     _desk_layout(fig_eq, height=345, b=88, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
@@ -627,7 +635,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     oof_bt = oof.copy()
     oof_bt["ym"] = pd.to_datetime(oof_bt["operating_date"]).dt.strftime("%Y-%m")
     sp_arr = oof_bt["da_rt_spread"].to_numpy(dtype=float)
-    a_mw_bt = np.where((p50 > 2.0) & (sp < 0.15), 1.0, np.where((p50 < -5.0) & (sp < 0.15), -1.0, 0.0))
+    a_mw_bt = _active_mw(oof)
     a_mask = a_mw_bt != 0
     oof_bt["a_active"] = a_mask.astype(int)
     oof_bt["a_net"] = a_mw_bt * sp_arr - np.abs(a_mw_bt) * FEE_PER_MWH
