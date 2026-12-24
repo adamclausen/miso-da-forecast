@@ -499,6 +499,13 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         f"<b>[{a.get('severity','Alert')}] {a.get('event','')}</b> — {a.get('headline','')}</div>"
         for a in news.get("alerts", [])
     )
+    alert_html += "".join(
+        f"<div style='padding:8px 12px; margin-bottom:8px; border-radius:6px; background:rgba(245,158,11,0.14); border:1px solid #f59e0b; font-size:0.85rem;'>"
+        f"<b>[NNG PIPELINE · {n.get('notice_type','Critical')}]</b> "
+        f"<a href='{n.get('url','')}' target='_blank' rel='noopener' style='color:#fde68a; text-decoration:none;'>{n.get('subject','')}</a> "
+        f"<span style='color:#94a3b8; font-size:0.78rem;'>(posted {n.get('posted','')})</span></div>"
+        for n in news.get("nng_notices", [])
+    )
     hl_html = "".join(
         f"<li style='margin-bottom:6px; font-size:0.85rem; line-height:1.4;'>"
         f"<span class='pill pill-a' style='margin-right:6px;'>{h.get('category','')}</span>"
@@ -1051,7 +1058,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
 
     <div class="card">
       <h3>Active Alerts &amp; Market Headlines (Situational Check — Not Fed Into ML)</h3>
-      <div class="meta" style="margin-bottom: 10px;">Refreshed {news.get('fetched_at_utc', 'N/A')} · Regional (NWS / MN / MISO) + Natural Gas / LNG</div>
+      <div class="meta" style="margin-bottom: 10px;">Refreshed {news.get('fetched_at_utc', 'N/A')} · Regional (NWS / NNG Pipeline / MN / MISO) + Natural Gas / LNG</div>
       {alert_html}
       <ul style="margin: 6px 0 0 0; padding-left: 18px; list-style: none;">{hl_html}</ul>
     </div>

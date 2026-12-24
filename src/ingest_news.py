@@ -5,6 +5,7 @@ tile (human "don't step in front of a train" veto — NOT fed into ML models).
 
 Sources (zero API keys):
   - NWS Active Alerts API (Minneapolis/St. Paul: 44.8848, -93.2223)
+  - Northern Natural Gas (NNG) Critical Notices / OFOs (FERC-mandated public JSON API)
   - Google News RSS:
       * MISO Grid (includes FERC/reliability rulings)
       * MN / Upper Midwest (weather extremes, Xcel, nuclear/coal outages)
@@ -24,6 +25,8 @@ import requests
 
 OUT_PATH = Path("reports/headlines.json")
 NWS_URL = "https://api.weather.gov/alerts/active?point=44.8848,-93.2223"
+NNG_CRITICAL_URL = "https://www.northernnaturalgas.com/wp-json/api/notices/critical"
+NNG_PORTAL_URL = "https://www.northernnaturalgas.com/informational-postings/notices/critical/"
 
 RSS_FEEDS: tuple[tuple[str, str, int], ...] = (
     (
@@ -70,6 +73,31 @@ def fetch_headlines(out_path: Path = OUT_PATH) -> dict:
     except Exception as exc:
         logger.warning("NWS alert fetch failed: %s", exc)
 
+    nng_notices: list[dict] = []
+    try:
+        r = requests.get(NNG_CRITICAL_URL, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
+        r.raise_for_status()
+        rows = r.json().get("data", {}).get("data", [])
+        for row in rows[:5]:
+            ntype = str(row.get("noticeType", "Critical Notice")).strip()
+            subj = str(row.get("subject", "")).strip()
+            nid = str(row.get("noticeId", "")).strip()
+            posted = str(row.get("postDateTime", "")).strip()
+            eff = str(row.get("effectiveDateTime", "")).strip()
+            if subj:
+                nng_notices.append(
+                    {
+                        "notice_type": ntype,
+                        "notice_id": nid,
+                        "subject": subj,
+                        "posted": posted,
+                        "effective": eff,
+                        "url": NNG_PORTAL_URL,
+                    }
+                )
+    except Exception as exc:
+        logger.warning("NNG Critical Notices fetch failed: %s", exc)
+
     items: list[dict] = []
     for cat, url, limit in RSS_FEEDS:
         try:
@@ -88,11 +116,12 @@ def fetch_headlines(out_path: Path = OUT_PATH) -> dict:
     payload = {
         "fetched_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "alerts": alerts,
+        "nng_notices": nng_notices,
         "headlines": items,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2) + "\n")
-    logger.info("Saved %d NWS alerts and %d headlines -> %s", len(alerts), len(items), out_path)
+    logger.info("Saved %d NWS alerts, %d NNG notices, and %d headlines -> %s", len(alerts), len(nng_notices), len(items), out_path)
     return payload
 
 

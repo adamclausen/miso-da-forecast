@@ -1,11 +1,29 @@
 {
-  "fetched_at_utc": "2026-12-24 13:35 UTC",
+  "fetched_at_utc": "2026-12-24 15:21 UTC",
   "alerts": [
     {
       "severity": "Moderate",
       "event": "Winter Weather Advisory",
       "headline": "Winter Weather Advisory issued December 24 at 5:50AM CST until December 24 at 12:00PM CST by NWS Twin Cities/Chanhassen MN",
       "url": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.daabb9d09ad139b27e6c243489bdeea2153d585d.002.2"
+    }
+  ],
+  "nng_notices": [
+    {
+      "notice_type": "Force Majeure",
+      "notice_id": "113390",
+      "subject": "UPDATE 16: RETURN TO SERVICE - FORCE MAJEURE - CARLTON AREA",
+      "posted": "12/22/2026 01:35 PM",
+      "effective": "12/22/2026 01:35 PM",
+      "url": "https://www.northernnaturalgas.com/informational-postings/notices/critical/"
+    },
+    {
+      "notice_type": "Operational Flow Order/Carlton Resolution",
+      "notice_id": "112448",
+      "subject": "CARLTON RESOLUTION OBLIGATION",
+      "posted": "10/30/2026 09:00 AM",
+      "effective": "11/01/2026 09:00 AM",
+      "url": "https://www.northernnaturalgas.com/informational-postings/notices/critical/"
     }
   ],
   "headlines": [
@@ -47,9 +65,9 @@
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Natural Gas Storage Surplus Widens Despite Season\u2019s First Triple-Digit Pull - Natural Gas Intelligence",
-      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNV2lzSW9GUVRMV2kyWVNlYUZYNldsZTFUWFNhV3h0MzZDdE1KaTVwTl9EdU1ZUXRPX0xuMWFNd2UtUEtkQkd6YzB1MU9wQlVXeTJTNFF1d0hKbnNxUFNLZnc4U04wS0JPZDE3LXo0VFVlVll3ek84YkJBRm1CbDlSSEJrcXVpRVZMQThaT1NVQlBjekxvaXRDSnMtWjJTRnlZYmFUd2pKQ1BWVU0x?oc=5",
-      "published": "Wed, 23 Dec 2026 17:52"
+      "title": "Natural Gas Below $3.50 as Storage Surplus Widens to 227 Bcf - FXEmpire",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNaHlHSlktUGw4YlJmT3NTd0RWU3lhSDRXamlfa2dxOFBmRXRSS0prNE1iRWdfemNiYlhVeTdrdkNObDd4d1p1M2lRdFBzb3FoTGlhWFFDdzhnTzNENHI4SU5rVVVSbnNxR0tpNFVsbjBEV1l3ZmJRbENpNS14ajJnWmc4SnBnWG5BNWV6ZWJYdXQ3Z2g0SnV2aGhzNktaYkNzblNxVGUwWElncU9tQmw0?oc=5",
+      "published": "Thu, 24 Dec 2026 14:39"
     },
     {
       "category": "Gas / LNG / Macro",
@@ -59,9 +77,9 @@
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "EU natural gas storage levels are the lowest since 2012 - U.S. Energy Information Administration (EIA) (.gov)",
-      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFA3blJQZWU4VDY5Tk1vOEtyQnVxbndwcjRUcTNNU3Rfdndid3hLaDl6QTh3TWE1clZIcDhkTm1hRy03b3Z5dk1WbW5MdWtGbmVRbXJZTXZ2V0F3LTMxWGEyZW4ybw?oc=5",
-      "published": "Mon, 21 Dec 2026 15:31"
+      "title": "Natural Gas Storage Surplus Widens Despite Season\u2019s First Triple-Digit Pull - Natural Gas Intelligence",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNV2lzSW9GUVRMV2kyWVNlYUZYNldsZTFUWFNhV3h0MzZDdE1KaTVwTl9EdU1ZUXRPX0xuMWFNd2UtUEtkQkd6YzB1MU9wQlVXeTJTNFF1d0hKbnNxUFNLZnc4U04wS0JPZDE3LXo0VFVlVll3ek84YkJBRm1CbDlSSEJrcXVpRVZMQThaT1NVQlBjekxvaXRDSnMtWjJTRnlZYmFUd2pKQ1BWVU0x?oc=5",
+      "published": "Wed, 23 Dec 2026 17:52"
     }
   ]
 }

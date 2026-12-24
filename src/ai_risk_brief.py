@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 
 def _fallback_brief(news: dict, chal: dict, reason: str | None = None) -> dict:
     alerts = news.get("alerts", [])
+    nng = news.get("nng_notices", [])
     headlines = news.get("headlines", [])
     a_hrs = chal.get("model_a", {}).get("active_hrs_latest", 0)
     c_hrs = chal.get("challenger", {}).get("active_hrs_latest", 0)
@@ -40,19 +41,20 @@ def _fallback_brief(news: dict, chal: dict, reason: str | None = None) -> dict:
     risk_keywords = ("blizzard", "outage", "emergency", "freeze", "coal plant", "max gen", "polar vortex", "spike")
     flagged = [h["title"] for h in headlines if any(k in h.get("title", "").lower() for k in risk_keywords)]
 
-    if severe or len(flagged) >= 2:
+    if severe or nng or len(flagged) >= 2:
         level = "AMBER"
-        lead = severe[0]["event"] if severe else "multiple grid/weather risk headlines"
+        lead = severe[0]["event"] if severe else (f"NNG {nng[0]['notice_type']}" if nng else "multiple grid/weather risk headlines")
+        nng_txt = f", {len(nng)} active NNG notice(s)" if nng else ""
         summary = (
             f"Elevated caution for {latest_d}: {lead} active in Twin Cities/region "
-            f"({len(flagged)} risk-flagged headlines). Models still favor light evening INC bids "
-            f"(Model A: {a_hrs} hrs, Challenger: {c_hrs} hrs)—monitor for unexpected outages or congestion."
+            f"({len(flagged)} risk-flagged headlines{nng_txt}). Models still favor evening INC bids "
+            f"(Model A: {a_hrs} hrs, Ensemble: {c_hrs} hrs)—monitor for unexpected outages, OFOs, or congestion."
         )
     else:
         level = "GREEN"
         summary = (
-            f"No severe regional alerts flagged for {latest_d}. "
-            f"Model A proposes {a_hrs} INC hrs and Challenger proposes {c_hrs} INC hrs under normal risk conditions."
+            f"No severe regional alerts or NNG critical notices flagged for {latest_d}. "
+            f"Model A proposes {a_hrs} hrs and Ensemble proposes {c_hrs} hrs under normal risk conditions."
         )
     src = f"rule-based ({reason})" if reason else "rule-based (add GEMINI_API_KEY secret for AI brief)"
     return {"level": level, "source": src, "summary": summary}
@@ -82,16 +84,22 @@ def _discover_flash_models(api_key: str) -> list[str]:
 
 def _call_gemini(api_key: str, news: dict, chal: dict) -> tuple[dict | None, str | None]:
     alerts_txt = "\n".join(f"- [{a.get('severity')}] {a.get('headline')}" for a in news.get("alerts", [])) or "None"
+    nng_txt = "\n".join(
+        f"- [{n.get('notice_type')}] {n.get('subject')} (posted {n.get('posted')})"
+        for n in news.get("nng_notices", [])
+    ) or "None"
     hl_txt = "\n".join(f"- [{h.get('category')}] {h.get('title')}" for h in news.get("headlines", [])) or "None"
     prompt = (
         "You are a concise power-market risk assistant for MISO MINN.HUB (Minneapolis/St. Paul) "
-        "virtual Day-Ahead INC trading. Given today's active NWS alerts, headlines, and tomorrow's "
-        "proposed paper bids, reply with strict JSON: {\"level\": \"GREEN\"|\"AMBER\"|\"RED\", "
-        "\"summary\": \"<2 short plain-English sentences focusing ONLY on tail/outage/weather risks>\"}.\n\n"
+        "virtual Day-Ahead INC trading. Given today's active NWS alerts, Northern Natural Gas (NNG) "
+        "critical pipeline notices/OFOs, headlines, and tomorrow's proposed paper bids, reply with strict JSON: "
+        "{\"level\": \"GREEN\"|\"AMBER\"|\"RED\", "
+        "\"summary\": \"<2 short plain-English sentences focusing ONLY on tail/outage/pipeline/weather risks>\"}.\n\n"
         f"Latest Target Date: {chal.get('latest_date')}\n"
-        f"Model A INC hrs: {chal.get('model_a', {}).get('active_hrs_latest')} | "
-        f"Challenger INC hrs: {chal.get('challenger', {}).get('active_hrs_latest')}\n"
-        f"NWS Alerts:\n{alerts_txt}\n\nHeadlines:\n{hl_txt}"
+        f"Model A hrs: {chal.get('model_a', {}).get('active_hrs_latest')} | "
+        f"Model D hrs: {chal.get('model_d', {}).get('active_hrs_latest')} | "
+        f"Ensemble hrs: {chal.get('challenger', {}).get('active_hrs_latest')}\n"
+        f"NWS Alerts:\n{alerts_txt}\n\nNNG Critical Pipeline Notices:\n{nng_txt}\n\nHeadlines:\n{hl_txt}"
     )
     last_err = None
     for model_name in _discover_flash_models(api_key)[:6]:
