@@ -1,6 +1,6 @@
 {
   "level": "GREEN",
-  "source": "gemini-3.6-flash",
-  "summary": "Winter Weather Advisories expire by midday December 24, leaving Christmas Day with low holiday load profiles and minimal weather-driven demand stress. Federal orders keeping local coal capacity online further mitigate Real-Time price spike risks for INC positions.",
-  "generated_at_utc": "2026-12-24 13:36 UTC"
+  "source": "gemini-3.5-flash",
+  "summary": "Winter weather advisories expire prior to Christmas Day, and Northern Natural Gas has resolved its Carlton Area force majeure. Gas storage surpluses and sustained local coal generation limit real-time congestion and upside tail risk for virtual INCs.",
+  "generated_at_utc": "2026-12-24 15:26 UTC"
 }

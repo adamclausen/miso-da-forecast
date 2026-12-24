@@ -13,9 +13,9 @@
     "operating_date": "2026-12-25",
     "status": "pending",
     "before_cutoff": true,
-    "active_hours": 6,
-    "total_mw": 6.0,
-    "exp_net_pnl": 14.76,
+    "active_hours": 7,
+    "total_mw": 7.0,
+    "exp_net_pnl": 18.36,
     "actual_net_pnl": null,
     "actual_fees": null,
     "always_inc_pnl": null

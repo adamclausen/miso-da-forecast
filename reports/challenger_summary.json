@@ -1,26 +1,26 @@
 {
   "model_a": {
     "name": "Model A (Base)",
-    "active_hrs_latest": 6,
-    "exp_latest": 14.76,
     "settled_days": 1,
     "net_pnl": 47.73,
+    "active_hrs_latest": 7,
+    "exp_latest": 18.36,
     "win_rate": 0.8
   },
   "model_d": {
     "name": "Model D (Solar+Outages)",
-    "active_hrs_latest": 14,
-    "exp_latest": 49.9,
     "settled_days": 1,
     "net_pnl": 22.6,
+    "active_hrs_latest": 15,
+    "exp_latest": 55.19,
     "win_rate": 1.0
   },
   "challenger": {
     "name": "Ensemble (AD)",
-    "active_hrs_latest": 13,
-    "exp_latest": 34.04,
     "settled_days": 1,
     "net_pnl": 48.97,
+    "active_hrs_latest": 12,
+    "exp_latest": 35.34,
     "win_rate": 1.0
   },
   "latest_date": "2026-12-25",
