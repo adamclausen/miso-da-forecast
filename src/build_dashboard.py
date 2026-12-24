@@ -353,6 +353,36 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="center", x=0.5),
     )
 
+    # Build monthly backtest breakdown table (from spread_oof.parquet)
+    oof_bt = oof.copy()
+    oof_bt["ym"] = pd.to_datetime(oof_bt["operating_date"]).dt.strftime("%Y-%m")
+    sp_arr = oof_bt["da_rt_spread"].to_numpy(dtype=float)
+    a_mask = (p50 > 2.0) & (sp < 0.15)
+    oof_bt["a_active"] = a_mask.astype(int)
+    oof_bt["a_net"] = np.where(a_mask, sp_arr - FEE_PER_MWH, 0.0)
+    oof_bt["a_win"] = np.where(a_mask, (sp_arr - FEE_PER_MWH > 0).astype(int), 0)
+    oof_bt["inc_net"] = sp_arr - FEE_PER_MWH
+    m_grp = oof_bt.groupby("ym", sort=True).agg(
+        days=("operating_date", "nunique"),
+        active_hrs=("a_active", "sum"),
+        wins=("a_win", "sum"),
+        a_net=("a_net", "sum"),
+        inc_net=("inc_net", "sum"),
+    ).reset_index()
+    m_grp["cum_eq"] = STARTING_CAPITAL + m_grp["a_net"].cumsum()
+    bt_rows_html = "".join(
+        f"<tr>"
+        f"<td><b>{r['ym']}</b></td>"
+        f"<td>{int(r['days'])}</td>"
+        f"<td>{int(r['active_hrs'])} hrs</td>"
+        f"<td>{(r['wins']/r['active_hrs']*100 if r['active_hrs']>0 else 0):.1f}%</td>"
+        f"<td class='{'pos' if r['a_net']>=0 else 'neg'}'>${r['a_net']:,.0f}</td>"
+        f"<td>${r['inc_net']:,.0f}</td>"
+        f"<td>${r['cum_eq']:,.0f}</td>"
+        f"</tr>"
+        for _, r in m_grp.iterrows()
+    )
+
     st_inc = sm["strategies"]["inc_filtered_1mw"]
     st_always = sm["strategies"]["always_inc_1mw"]
     comp_m = mm["overall"]["comp_resid"]
@@ -400,6 +430,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     .tag-buy {{ color: #34d399; font-weight: 600; }}
     .btn-link {{ color: #60a5fa; font-size: 0.82rem; text-decoration: underline; white-space: nowrap; }}
     .scroll-x {{ overflow-x: auto; }}
+    details.drawer > summary {{
+      cursor: pointer; font-weight: 600; font-size: 0.96rem; color: #93c5fd;
+      list-style: none; padding: 4px 0;
+    }}
+    details.drawer > summary::-webkit-details-marker {{ display: none; }}
+    details.drawer[open] > summary {{ margin-bottom: 12px; }}
     footer {{ color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 20px; }}
   </style>
 </head>
@@ -496,14 +532,24 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     <div class="card">
       <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 Out-of-Sample Days, $0.50/MWh Fee)</h3>
       {_fig_html(fig_eq)}
-    </div>
-    <div class="card">
-      <h3>Predicted LMP Components (MEC + MCC + MLC)</h3>
-      {_fig_html(fig_comp)}
-    </div>
-    <div class="card">
-      <h3>Walk-Forward Out-of-Sample DA MAE by Season ($/MWh)</h3>
-      {_fig_html(fig_seas)}
+      <details class="drawer" style="margin-top: 14px;" ontoggle="resizeAllPlots()">
+        <summary>▸ View Monthly Backtest Breakdown &amp; Model Diagnostics</summary>
+        <div class="meta" style="margin-bottom: 8px;">Month-by-month out-of-sample history showing exactly how $100,000 reached <b>${st_inc['ending_equity']:,.0f}</b>:</div>
+        <div class="scroll-x" style="margin-bottom: 18px;">
+          <table>
+            <thead><tr><th>Month</th><th>Days</th><th>Active Bids</th><th>Win Rate</th><th>Model A Net</th><th>Always INC</th><th>Ending Equity</th></tr></thead>
+            <tbody>{bt_rows_html}</tbody>
+          </table>
+        </div>
+        <div style="margin-bottom: 18px;">
+          <h3 style="margin-top: 6px;">Predicted LMP Components (MEC + MCC + MLC)</h3>
+          {_fig_html(fig_comp)}
+        </div>
+        <div>
+          <h3>Walk-Forward Out-of-Sample DA MAE by Season ($/MWh)</h3>
+          {_fig_html(fig_seas)}
+        </div>
+      </details>
     </div>
     <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 13:00 UTC via GitHub Actions</footer>
   </div>
@@ -515,13 +561,14 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       const open = row.classList.toggle('open');
       if (lbl) lbl.textContent = open ? 'Hide bids ▴' : 'View bids ▾';
     }}
-    window.addEventListener('load', function() {{
+    function resizeAllPlots() {{
       if (window.Plotly) {{
         document.querySelectorAll('.plotly-graph-div').forEach(function(el) {{
           Plotly.Plots.resize(el);
         }});
       }}
-    }});
+    }}
+    window.addEventListener('load', resizeAllPlots);
   </script>
 </body>
 </html>
