@@ -1,0 +1,67 @@
+{
+  "A_baseline": {
+    "name": "A_baseline",
+    "n_features": 86,
+    "mae": 18.603,
+    "auc": 0.829,
+    "net_pnl": 31687.68,
+    "win_rate": 0.67,
+    "sharpe": 1.83,
+    "max_dd": -7017.9,
+    "worst_hr": -1980.92,
+    "dec_hrs": 202,
+    "inc_hrs": 8975
+  },
+  "E_plus_solar": {
+    "name": "E_plus_solar",
+    "n_features": 89,
+    "mae": 18.642,
+    "auc": 0.84,
+    "net_pnl": 32019.06,
+    "win_rate": 0.669,
+    "sharpe": 1.9,
+    "max_dd": -7030.91,
+    "worst_hr": -1724.57,
+    "dec_hrs": 249,
+    "inc_hrs": 8921
+  },
+  "F_plus_outages": {
+    "name": "F_plus_outages",
+    "n_features": 94,
+    "mae": 18.713,
+    "auc": 0.825,
+    "net_pnl": 32873.64,
+    "win_rate": 0.675,
+    "sharpe": 1.92,
+    "max_dd": -7029.94,
+    "worst_hr": -1980.92,
+    "dec_hrs": 195,
+    "inc_hrs": 8708
+  },
+  "G_plus_il_spread": {
+    "name": "G_plus_il_spread",
+    "n_features": 89,
+    "mae": 18.627,
+    "auc": 0.824,
+    "net_pnl": 17457.9,
+    "win_rate": 0.671,
+    "sharpe": 0.81,
+    "max_dd": -13030.29,
+    "worst_hr": -6449.67,
+    "dec_hrs": 168,
+    "inc_hrs": 8986
+  },
+  "H_all_3_local": {
+    "name": "H_all_3_local",
+    "n_features": 100,
+    "mae": 18.659,
+    "auc": 0.833,
+    "net_pnl": 33225.32,
+    "win_rate": 0.677,
+    "sharpe": 1.86,
+    "max_dd": -7030.15,
+    "worst_hr": -1980.92,
+    "dec_hrs": 200,
+    "inc_hrs": 8662
+  }
+}

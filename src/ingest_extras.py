@@ -31,6 +31,8 @@ os.environ.setdefault("SSL_CERT_FILE", certifi.where())
 os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
 
 WIND_OUT_PATH = Path("data/raw/miso/wind_forecast.parquet")
+SOLAR_OUT_PATH = Path("data/raw/miso/solar_forecast.parquet")
+OUTAGE_OUT_PATH = Path("data/raw/miso/outages_forecast.parquet")
 GAS_OUT_PATH = Path("data/raw/gas/henry_hub.parquet")
 FRED_GAS_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DHHNGSP"
 
@@ -138,9 +140,74 @@ def fetch_wind_forecasts(
     return pd.read_parquet(out_path) if out_path.exists() else pd.DataFrame()
 
 
+def _fetch_one_mom_extra(d: date, kind: str) -> pd.DataFrame | None:
+    d_str = d.isoformat()
+    miso = getattr(_thread_local, "miso", None)
+    if miso is None:
+        miso = gridstatus.MISO()
+        _thread_local.miso = miso
+    fn = miso.get_solar_forecast if kind == "solar" else miso.get_generation_outages_forecast
+    for attempt in range(1, 3):
+        try:
+            df = fn(date=d_str)
+            if df is None or df.empty:
+                return None
+            df = df.copy()
+            for col in ("Interval Start", "Interval End", "Publish Time"):
+                if col in df.columns:
+                    df[col] = pd.to_datetime(df[col], utc=True, errors="coerce")
+            df["File Date"] = d_str
+            return df
+        except Exception as exc:
+            if "404" in str(exc) or "Not Found" in str(exc):
+                return None
+            if attempt == 2:
+                logger.warning("%s forecast %s failed: %s", kind, d_str, exc)
+                return None
+            time.sleep(1.5)
+    return None
+
+
+def fetch_mom_extra(
+    kind: str,
+    out_path: Path,
+    dedupe_cols: list[str],
+    start: date,
+    end: date,
+    workers: int = 8,
+    skip_existing: bool = True,
+) -> pd.DataFrame:
+    all_dates: list[date] = []
+    cur = start
+    while cur <= end:
+        all_dates.append(cur)
+        cur += timedelta(days=1)
+
+    existing = _existing_file_dates(out_path) if skip_existing else set()
+    dates = [d for d in all_dates if d not in existing]
+    logger.info("MISO %s forecast: fetching %d days (skipped %d existing) with %d workers", kind, len(dates), len(all_dates) - len(dates), workers)
+    frames: list[pd.DataFrame] = []
+    if dates:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = [ex.submit(_fetch_one_mom_extra, d, kind) for d in dates]
+            for fut in as_completed(futs):
+                res = fut.result()
+                if res is not None and not res.empty:
+                    frames.append(res)
+    if frames:
+        new_df = pd.concat(frames, ignore_index=True)
+        combined = pd.concat([pd.read_parquet(out_path), new_df], ignore_index=True) if out_path.exists() else new_df
+        combined = combined.drop_duplicates(subset=dedupe_cols, keep="last").sort_values(dedupe_cols).reset_index(drop=True)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        combined.to_parquet(out_path, index=False)
+        logger.info("Saved MISO %s forecast: %s | rows=%d", kind, out_path, len(combined))
+        return combined
+    return pd.read_parquet(out_path) if out_path.exists() else pd.DataFrame()
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
-    parser = argparse.ArgumentParser(description="Ingest MISO wind forecasts & FRED Henry Hub gas prices.")
+    parser = argparse.ArgumentParser(description="Ingest MISO wind/solar/outage forecasts & FRED Henry Hub gas prices.")
     parser.add_argument("--start", type=date.fromisoformat, default=date.today() - timedelta(days=365 * 2))
     parser.add_argument("--end", type=date.fromisoformat, default=date.today())
     parser.add_argument("--workers", type=int, default=8)
@@ -149,6 +216,8 @@ def main() -> None:
 
     fetch_henry_hub(args.start)
     fetch_wind_forecasts(args.start, args.end, workers=args.workers, skip_existing=args.skip_existing)
+    fetch_mom_extra("solar", SOLAR_OUT_PATH, ["File Date", "Interval Start"], args.start, args.end, workers=args.workers, skip_existing=args.skip_existing)
+    fetch_mom_extra("outages", OUTAGE_OUT_PATH, ["File Date", "Interval Start", "Region"], args.start, args.end, workers=args.workers, skip_existing=args.skip_existing)
 
 
 if __name__ == "__main__":

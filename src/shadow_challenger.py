@@ -54,11 +54,53 @@ HGB_CLF_PARAMS = dict(
 logger = logging.getLogger(__name__)
 
 
+SOLAR_PATH = Path("data/raw/miso/solar_forecast.parquet")
+OUTAGE_PATH = Path("data/raw/miso/outages_forecast.parquet")
+
+
+def _attach_solar_outages(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    out = df.copy()
+    cols: list[str] = []
+    if SOLAR_PATH.exists():
+        sf = pd.read_parquet(SOLAR_PATH)
+        sf["Interval Start"] = pd.to_datetime(sf["Interval Start"], utc=True)
+        sf["Publish Time"] = pd.to_datetime(sf["Publish Time"], utc=True)
+        m = out[["interval_start", "cutoff_utc"]].rename(columns={"interval_start": "Interval Start"}).merge(
+            sf[["Interval Start", "Publish Time", "North", "MISO"]], on="Interval Start", how="left"
+        )
+        m = m[m["Publish Time"] <= m["cutoff_utc"]].sort_values(["Interval Start", "Publish Time"]).drop_duplicates("Interval Start", keep="last")
+        out = out.merge(m.rename(columns={"Interval Start": "interval_start", "North": "sf_north_mw", "MISO": "sf_miso_mw"})[["interval_start", "sf_north_mw", "sf_miso_mw"]], on="interval_start", how="left")
+        out["sf_north_ramp_1h"] = out["sf_north_mw"].diff(1)
+        cols.extend(["sf_north_mw", "sf_miso_mw", "sf_north_ramp_1h"])
+
+    if OUTAGE_PATH.exists():
+        og = pd.read_parquet(OUTAGE_PATH)
+        og["Interval Start"] = pd.to_datetime(og["Interval Start"], utc=True)
+        og["Publish Time"] = pd.to_datetime(og["Publish Time"], utc=True)
+        og["op_date"] = og["Interval Start"].dt.tz_convert(EST_TZ).dt.date
+        og_n = og[og["Region"].isin(["North", "MISO"])].copy()
+        op = og_n.pivot_table(
+            index=["op_date", "Publish Time"],
+            columns="Region",
+            values=["Planned Outages MW", "Forced Outages MW", "Unplanned Outages MW", "Derated Outages MW"],
+            aggfunc="first",
+        )
+        op.columns = [f"out_{c[1].lower()}_{c[0].split()[0].lower()}" for c in op.columns]
+        op = op.reset_index()
+        mk = out[["interval_start", "operating_date", "cutoff_utc"]].rename(columns={"operating_date": "op_date"}).merge(op, on="op_date", how="left")
+        mk = mk[mk["Publish Time"] <= mk["cutoff_utc"]].sort_values(["interval_start", "Publish Time"]).drop_duplicates("interval_start", keep="last")
+        o_cols = [c for c in op.columns if c.startswith("out_")]
+        out = out.merge(mk[["interval_start", *o_cols]], on="interval_start", how="left")
+        cols.extend(o_cols)
+    return out, cols
+
+
 def train_challengers() -> None:
     df = pd.read_parquet(FEATURES_PATH).sort_values("interval_start").reset_index(drop=True)
     df = df.dropna(subset=["da_rt_spread", "da_lmp_lag_168h", "rt_lmp_lag_48h", "lf_lrz1_mtlf"]).reset_index(drop=True)
     base_cols = get_feature_columns(df)
     df, wind_cols, gas_cols, _ = _attach_domain_features(df)
+    df, so_cols = _attach_solar_outages(df)
 
     y = df["da_rt_spread"]
     tail = (y.abs() > TAIL_THRESHOLD).astype(int)
@@ -66,6 +108,7 @@ def train_challengers() -> None:
     specs = {
         "b": base_cols + wind_cols,
         "c": base_cols + gas_cols,
+        "d": base_cols + so_cols,
     }
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     meta: dict[str, list[str]] = {}
@@ -119,6 +162,7 @@ def _build_target_df(target_date: date) -> pd.DataFrame:
     combined = _add_calendar_features(combined)
     combined = _add_lag_and_rolling_features(combined)
     combined, _, _, _ = _attach_domain_features(combined)
+    combined, _ = _attach_solar_outages(combined)
     return combined[combined["operating_date"] == target_date].sort_values("interval_start").reset_index(drop=True)
 
 
@@ -142,9 +186,14 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
         sp_b = joblib.load(MODELS_DIR / "challenger_b_clf.joblib").predict_proba(df_t[meta["b"]])[:, 1]
         p50_c = joblib.load(MODELS_DIR / "challenger_c_p50.joblib").predict(df_t[meta["c"]])
         sp_c = joblib.load(MODELS_DIR / "challenger_c_clf.joblib").predict_proba(df_t[meta["c"]])[:, 1]
-
-        ens_p50 = (p50_a + p50_b + p50_c) / 3.0
-        ens_sp = (sp_a + sp_b + sp_c) / 3.0
+        if "d" in meta and (MODELS_DIR / "challenger_d_p50.joblib").exists():
+            p50_d = joblib.load(MODELS_DIR / "challenger_d_p50.joblib").predict(df_t[meta["d"]])
+            sp_d = joblib.load(MODELS_DIR / "challenger_d_clf.joblib").predict_proba(df_t[meta["d"]])[:, 1]
+            ens_p50 = (p50_a + p50_b + p50_c + p50_d) / 4.0
+            ens_sp = (sp_a + sp_b + sp_c + sp_d) / 4.0
+        else:
+            ens_p50 = (p50_a + p50_b + p50_c) / 3.0
+            ens_sp = (sp_a + sp_b + sp_c) / 3.0
         ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
         a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, np.where((p50_a < -5.0) & (sp_a < 0.15), -1.0, 0.0))
 
