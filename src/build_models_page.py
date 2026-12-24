@@ -290,7 +290,8 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
       <details class="math-box">
         <summary>▸ Under the Hood (Exact Payoff &amp; Skewness)</summary>
         For an hourly virtual bid of signed size <code>q</code> MW (<code>q &gt; 0</code> for INC, <code>q &lt; 0</code> for DEC), net P&amp;L is:
-        <code class="eq">PnL = q × (DA_LMP − RT_LMP) − |q| × $0.50/MWh</code>
+        <code class="eq">PnL = q × (DA_LMP − RT_LMP) − |q| × fee(σ_D−2)
+fee(σ_D−2) = clip($0.50 + $0.04 × max(0, σ_D−2 − $15), $0.50, $5.00)  # conservative RSG proxy</code>
         Because the distribution of <code>DA − RT</code> has extreme <a class="term" href="https://www.investopedia.com/terms/s/skewness.asp" target="_blank" rel="noopener">negative skewness</a> and <a class="term" href="https://www.investopedia.com/terms/f/fat-tail.asp" target="_blank" rel="noopener">fat tails</a> / <a class="term" href="https://www.investopedia.com/terms/k/kurtosis.asp" target="_blank" rel="noopener">high kurtosis</a> (rare RT scarcity blowouts up to ~$6,450/MWh), standard <a class="term" href="https://www.investopedia.com/terms/m/mean-squared-error.asp" target="_blank" rel="noopener">mean-squared-error (MSE)</a> regression gets dragged off-course by outliers. Splitting the problem into <b>median edge</b> (robust to outliers) and <b>tail probability</b> (built to catch outliers) matches the economics of the payoff.
       </details>
     </section>
@@ -460,7 +461,9 @@ Calmar = total_PnL / |MaxDD|</code>
         <table>
           <thead><tr><th>Model / Idea</th><th>Net P&amp;L</th><th>Sharpe</th><th>MaxDD</th><th>Verdict</th></tr></thead>
           <tbody>
-            <tr><td><b>Ensemble (AD · Vol-Sized)</b></td><td class="mono" style="color:#10b981;">+$52,524</td><td class="mono">2.26</td><td class="mono">&minus;$6,950</td><td><b>LIVE</b> — best balance</td></tr>
+            <tr><td><b>Ensemble (AD · Vol-Sized, DynFee)</b></td><td class="mono" style="color:#10b981;">+$44,488</td><td class="mono">1.94</td><td class="mono">&minus;$8,217</td><td><b>LIVE</b> — conservative dynamic fee</td></tr>
+            <tr><td><b>Ensemble (AD · Vol-Sized, $0.50 flat)</b></td><td class="mono">+$52,524</td><td class="mono">2.26</td><td class="mono">&minus;$6,950</td><td>Reference (low flat fee)</td></tr>
+            <tr><td><b>4-Hub Portfolio (MINN/IL/IN/LA, DynFee)</b></td><td class="mono" style="color:#38bdf8;">+$24,272</td><td class="mono">1.31</td><td class="mono">&minus;$7,332</td><td>Research — cuts DD by 56% vs MN base</td></tr>
             <tr><td><b>Model D (Solar+Outages)</b></td><td class="mono">+$36,191</td><td class="mono">2.02</td><td class="mono">&minus;$7,131</td><td><b>LIVE</b> — flat 1 MW benchmark</td></tr>
             <tr><td><b>Ensemble (AD · Flat 1 MW)</b></td><td class="mono">+$35,693</td><td class="mono">2.03</td><td class="mono">&minus;$7,029</td><td>Superseded by Vol-Sized AD</td></tr>
             <tr><td><b>Model A (Base)</b></td><td class="mono">+$31,720</td><td class="mono">1.83</td><td class="mono">&minus;$7,018</td><td><b>LIVE</b> — flat 1 MW baseline</td></tr>

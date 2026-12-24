@@ -62,10 +62,20 @@ def _desk_layout(fig: go.Figure, height: int = 330, b: int = 70, l: int = 58, r:
     )
 
 
-def _compute_equity_series(oof: pd.DataFrame, mw: np.ndarray) -> pd.Series:
-    net = mw * oof["da_rt_spread"].to_numpy(dtype=float) - np.abs(mw) * FEE_PER_MWH
+def _compute_equity_series(oof: pd.DataFrame, mw: np.ndarray, fee_arr: np.ndarray | float = FEE_PER_MWH) -> pd.Series:
+    net = mw * oof["da_rt_spread"].to_numpy(dtype=float) - np.abs(mw) * fee_arr
     daily = pd.DataFrame({"operating_date": oof["operating_date"], "net": net}).groupby("operating_date", sort=True)["net"].sum()
     return STARTING_CAPITAL + daily.cumsum()
+
+
+def _dynamic_fee_arr(oof: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Return (l2std, dynamic_fee_mwh) strictly from D-2 realized DA-RT spread std."""
+    dd = oof.groupby("operating_date")["da_rt_spread"].std().reset_index().sort_values("operating_date")
+    dd["l2std"] = dd["da_rt_spread"].shift(2).fillna(dd["da_rt_spread"].median())
+    merged = oof[["operating_date"]].merge(dd[["operating_date", "l2std"]], on="operating_date", how="left")
+    l2std = merged["l2std"].to_numpy(dtype=float)
+    fees = np.clip(0.50 + 0.04 * np.maximum(0.0, l2std - 15.0), 0.50, 5.00)
+    return l2std, fees
 
 
 def _bid_reason(
@@ -588,33 +598,32 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         )
     _desk_layout(fig_gas, height=280, b=48, yaxis_title="$/MMBtu", xaxis_title="Date")
 
-    # Chart 4: $100K Backtest Equity Curve (3 live models vs Always INC)
+    # Chart 4: $100K Backtest Equity Curve (3 live models vs Always INC, Dynamic Vol-Fee $0.50–$5.00/MWh)
     def _active_mw(df_oof: pd.DataFrame) -> np.ndarray:
         p = df_oof["spread_p50"].to_numpy(dtype=float)
         s = df_oof["spike_prob"].to_numpy(dtype=float)
         return np.where((p > 2.0) & (s < 0.15), 1.0, np.where((p < -5.0) & (s < 0.15), -1.0, 0.0))
 
-    eq_always = _compute_equity_series(oof, np.ones(len(oof)))
-    eq_a = _compute_equity_series(oof, _active_mw(oof))
+    l2std_a, dyn_fee_a = _dynamic_fee_arr(oof)
+    eq_always = _compute_equity_series(oof, np.ones(len(oof)), dyn_fee_a)
+    eq_a = _compute_equity_series(oof, _active_mw(oof), dyn_fee_a)
     oof_d_path = reports_dir / "spread_oof_d.parquet"
     oof_ens_path = reports_dir / "spread_oof_ens.parquet"
 
     fig_eq = go.Figure()
-    dt_eq = pd.to_datetime(eq_always.index)
     traces: list[tuple[pd.Series, str, str, float]] = [
         (eq_a, f"Model A (Base) [${eq_a.iloc[-1]:,.0f}]", "#3b82f6", 2.2),
     ]
     if oof_d_path.exists():
         oof_d = pd.read_parquet(oof_d_path)
-        eq_d = _compute_equity_series(oof_d, _active_mw(oof_d))
+        _, dyn_fee_d = _dynamic_fee_arr(oof_d)
+        eq_d = _compute_equity_series(oof_d, _active_mw(oof_d), dyn_fee_d)
         traces.insert(0, (eq_d, f"Model D (Solar+Outages) [${eq_d.iloc[-1]:,.0f}]", "#10b981", 2.5))
     if oof_ens_path.exists():
         oof_ens = pd.read_parquet(oof_ens_path)
-        dd_std = oof_ens.groupby("operating_date")["da_rt_spread"].std().reset_index().sort_values("operating_date")
-        dd_std["l2std"] = dd_std["da_rt_spread"].shift(2).fillna(dd_std["da_rt_spread"].median())
-        oof_ens_v = oof_ens.merge(dd_std[["operating_date", "l2std"]], on="operating_date", how="left")
-        vol_mult_oof = np.clip(oof_ens_v["l2std"].to_numpy(dtype=float) / 20.0, 0.5, 1.5)
-        eq_ens = _compute_equity_series(oof_ens_v, _active_mw(oof_ens_v) * vol_mult_oof)
+        l2std_e, dyn_fee_e = _dynamic_fee_arr(oof_ens)
+        vol_mult_oof = np.clip(l2std_e / 20.0, 0.5, 1.5)
+        eq_ens = _compute_equity_series(oof_ens, _active_mw(oof_ens) * vol_mult_oof, dyn_fee_e)
         traces.append((eq_ens, f"Ensemble (AD · Vol-Sized) [${eq_ens.iloc[-1]:,.0f}]", "#f59e0b", 2.2))
     traces.append((eq_always, f"Always INC Benchmark [${eq_always.iloc[-1]:,.0f}]", "#94a3b8", 1.4))
 
@@ -622,6 +631,33 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         fig_eq.add_trace(go.Scatter(x=pd.to_datetime(eq.index), y=eq.values, mode="lines", name=lbl, line=dict(color=color, width=lw)))
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
     _desk_layout(fig_eq, height=345, b=88, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
+
+    # Chart 4b: 4-Hub Diversified Portfolio Research Curve (Dynamic Vol-Fee)
+    p4_path = reports_dir / "portfolio_4hub_daily.parquet"
+    p4_card_html = ""
+    if p4_path.exists():
+        p4 = pd.read_parquet(p4_path).sort_values("operating_date")
+        dt4 = pd.to_datetime(p4["operating_date"])
+        fig_p4 = go.Figure()
+        for col, lbl, color, lw in [
+            ("PORTFOLIO_4HUB", "4-Hub Equal Portfolio (1 MW total)", "#f59e0b", 2.6),
+            ("ILLINOIS.HUB", "ILLINOIS.HUB", "#10b981", 1.5),
+            ("INDIANA.HUB", "INDIANA.HUB", "#a855f7", 1.3),
+            ("LOUISIANA.HUB", "LOUISIANA.HUB", "#38bdf8", 1.5),
+            ("MINN.HUB", "MINN.HUB (simplified)", "#64748b", 1.3),
+        ]:
+            if col in p4.columns:
+                eq4 = STARTING_CAPITAL + p4[col].cumsum()
+                fig_p4.add_trace(go.Scatter(x=dt4, y=eq4.values, mode="lines", name=f"{lbl} [${eq4.iloc[-1]:,.0f}]", line=dict(color=color, width=lw)))
+        fig_p4.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
+        _desk_layout(fig_p4, height=325, b=92, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
+        p4_card_html = (
+            "<div class='card'>"
+            "<h3>4-Hub Diversified Portfolio Backtest — MINN · IL · IN · LA (540 OOS Days, Dynamic Vol-Fee)</h3>"
+            "<div class='meta' style='margin-bottom:8px;'>Research comparison (simplified shared features, 0.25 MW per hub = 1 MW total) · Dynamic vol-fee ($0.50–$5.00/MWh)</div>"
+            + _fig_html(fig_p4)
+            + "</div>"
+        )
 
     # Chart 5: LMP Components
     fig_comp = go.Figure()
@@ -1083,7 +1119,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       {_fig_html(fig_gas)}
     </div>
     <div class="card">
-      <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 Out-of-Sample Days, $0.50/MWh Fee)</h3>
+      <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 OOS Days, Dynamic Vol-Fee $0.50–$5.00/MWh)</h3>
       {_fig_html(fig_eq)}
       <div style="margin-top:10px; padding-top:10px; border-top:1px solid #1e2430; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
         <span class="meta">Want the plain-English intuition &amp; exact math behind <code>p50</code>, <code>spike_prob</code>, vol-sizing, and an interactive simulator?</span>
@@ -1138,6 +1174,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         </details>
       </details>
     </div>
+    {p4_card_html}
     <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 12:17 UTC (6:17 AM CST) via GitHub Actions</footer>
   </div>
   <div class="modal-bg" id="yd-modal" onclick="if(event.target===this)closeModals()">

@@ -127,6 +127,13 @@ def train_challengers() -> None:
     (MODELS_DIR / "challenger_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
+def _dynamic_fee_mwh(l2std: float | None) -> float:
+    """Conservative MISO fee + RSG uplift proxy tied to D-2 spread volatility ($0.50–$5.00/MWh)."""
+    if l2std is None or not np.isfinite(l2std):
+        return FEE_PER_MWH
+    return round(float(np.clip(0.50 + 0.04 * max(0.0, l2std - 15.0), 0.50, 5.00)), 2)
+
+
 def _compute_d2_spread_std(target_date: date) -> tuple[float | None, float]:
     """Return (d_minus_2_spread_std, vol_multiplier) using strictly D-2 realized DA-RT."""
     d2 = target_date - timedelta(days=2)
@@ -221,6 +228,7 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             ens_p50 = p50_a.copy()
             ens_sp = sp_a.copy()
         l2std, vol_mult = _compute_d2_spread_std(target_date)
+        fee_mwh = _dynamic_fee_mwh(l2std)
         ens_dir = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
         ens_mw = np.round(ens_dir * vol_mult, 2)
         d_mw = np.where((p50_d > 2.0) & (sp_d < 0.15), 1.0, np.where((p50_d < -5.0) & (sp_d < 0.15), -1.0, 0.0))
@@ -243,6 +251,7 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             "ens_mw": ens_mw,
             "ens_vol_mult": vol_mult,
             "ens_l2std": l2std if l2std is not None else np.nan,
+            "fee_mwh": fee_mwh,
             "wf_north_mw": np.round(df_t["wf_north_mw"].to_numpy(dtype=float), 0),
             "lf_lrz1_mtlf": np.round(df_t["lf_lrz1_mtlf"].to_numpy(dtype=float), 0),
             "hh_gas_price": np.round(df_t["hh_gas_price"].to_numpy(dtype=float), 2),
@@ -275,18 +284,21 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
 
         latest = m[m["operating_date"] == target_date.isoformat()]
         if not latest.empty:
+            l_fees = latest["fee_mwh"].fillna(FEE_PER_MWH).to_numpy(dtype=float) if "fee_mwh" in latest.columns else np.full(len(latest), FEE_PER_MWH)
             for k, mw_c, sp_c in [
                 ("model_a", "a_mw", "a_spread_p50"),
                 ("model_d", "d_mw", "d_spread_p50"),
                 ("challenger", "ens_mw", "ens_spread_p50"),
             ]:
                 if mw_c in latest.columns:
-                    summary[k]["active_hrs_latest"] = int((latest[mw_c] != 0).sum())
-                    summary[k]["exp_latest"] = round(float(np.sum(latest[mw_c] * latest[sp_c] - np.abs(latest[mw_c]) * FEE_PER_MWH)), 2)
+                    mw_l = latest[mw_c].to_numpy(dtype=float)
+                    summary[k]["active_hrs_latest"] = int((mw_l != 0).sum())
+                    summary[k]["exp_latest"] = round(float(np.sum(mw_l * latest[sp_c].to_numpy(dtype=float) - np.abs(mw_l) * l_fees)), 2)
 
         settled = m.dropna(subset=["actual_da", "actual_rt"])
         if not settled.empty:
             sp = (settled["actual_da"] - settled["actual_rt"]).to_numpy(dtype=float)
+            s_fees = settled["fee_mwh"].fillna(FEE_PER_MWH).to_numpy(dtype=float) if "fee_mwh" in settled.columns else np.full(len(settled), FEE_PER_MWH)
             n_days = int(settled["operating_date"].nunique())
             best_pnl = -1e18
             best_name = "Tied"
@@ -294,7 +306,7 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
                 if mw_c not in settled.columns:
                     continue
                 mws = settled[mw_c].to_numpy(dtype=float)
-                net = mws * sp - np.abs(mws) * FEE_PER_MWH
+                net = mws * sp - np.abs(mws) * s_fees
                 tot = round(float(net.sum()), 2)
                 summary[k]["settled_days"] = n_days
                 summary[k]["net_pnl"] = tot
