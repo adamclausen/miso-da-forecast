@@ -15,7 +15,7 @@
     "before_cutoff": false,
     "active_hours": 5,
     "total_mw": 5.0,
-    "exp_net_pnl": 12.43,
+    "exp_net_pnl": 12.05,
     "actual_net_pnl": null,
     "actual_fees": null,
     "always_inc_pnl": null
