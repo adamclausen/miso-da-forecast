@@ -255,7 +255,10 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
         <h1>How the Models Think — Strategy &amp; Probability Guide</h1>
         <div class="subtitle">MISO <code>MINN.HUB</code> Day-Ahead Virtual Trading · Plain-English intuition first, exact math one click below</div>
       </div>
-      <a class="back-btn" href="./index.html">← Back to Live Dashboard</a>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="back-btn" href="./index.html">← Live Cockpit</a>
+        <a class="back-btn" href="./research.html">Research Lab ▸</a>
+      </div>
     </header>
 
     <div class="ctrl-row">

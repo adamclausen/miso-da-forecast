@@ -1090,8 +1090,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <span>HUB: <b style="color:#e5e7eb;">MINN.HUB</b></span>
       <span>HH GAS: <b style="color:#e5e7eb;">{latest_gas_str}</b></span>
       <span>DA CUTOFF: <b style="color:#e5e7eb;">09:30 CT</b></span>
-      <a href="./models.html" style="color:#60a5fa; text-decoration:none; margin-left:auto; font-weight:600;">Model Guide &amp; Math ▸</a>
-      <a href="./models.html#evolution" style="color:#9ca3af; text-decoration:none; font-weight:500;">Changelog ▸</a>
+      <span style="margin-left:auto; display:inline-flex; gap:12px; align-items:center;">
+        <a href="./index.html" style="color:#60a5fa; text-decoration:none; font-weight:600;">Cockpit</a>
+        <a href="./research.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Research Lab ▸</a>
+        <a href="./models.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Models &amp; Math ▸</a>
+        <a href="./models.html#evolution" style="color:#9ca3af; text-decoration:none; font-weight:500;">Changelog ▸</a>
+      </span>
     </div>
     {brief_html}
     <div class="kpis">
@@ -1218,63 +1222,16 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <h3>Henry Hub Daily Natural Gas Spot Price (Trailing 180 Days, $/MMBtu)</h3>
       {_fig_html(fig_gas)}
     </div>
-    <div class="card">
-      <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 OOS Days, Dynamic Vol-Fee $0.50–$5.00/MWh)</h3>
-      {_fig_html(fig_eq)}
-      <div style="margin-top:10px; padding-top:10px; border-top:1px solid #1e2430; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="meta">Want the plain-English intuition &amp; exact math behind <code>p50</code>, <code>spike_prob</code>, vol-sizing, and an interactive simulator?</span>
-        <a href="./models.html" style="display:inline-block; padding:5px 11px; border-radius:3px; background:#1e293b; border:1px solid #3b82f6; color:#93c5fd; text-decoration:none; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:600;">Open Full Model Guide ▸</a>
+    <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:11px 16px;">
+      <div>
+        <div style="font-size:0.84rem; font-weight:600; color:#f3f4f6;">Backtests, 3-Hub Diversification &amp; Sandbox Experiments</div>
+        <div class="meta">Moved off the daily cockpit to keep live trading clean. Compare the $144,488 champion curve, 3-Hub Equal sleeve, and offline A/B tests.</div>
       </div>
-      <details class="drawer" style="margin-top: 10px;" ontoggle="resizeAllPlots()">
-        <summary>▸ View Model Strategies &amp; Inputs</summary>
-        <div class="strat-grid">
-          <div class="strat-card" style="border-top: 2px solid #3b82f6;">
-            <div class="s-head pill-a">Model A (Base)</div>
-            <div class="s-tag">86 features · Market + Weather</div>
-            <p><span class="s-lbl">Thesis:</span> Captures baseline DA&minus;RT spread behavior from price history, regional demand, and wind-corridor weather.</p>
-            <p><span class="s-lbl">Inputs:</span> <code>MINN.HUB</code> DA/RT lags (&ge;48h for RT), LRZ1/MISO load forecast (MTLF), <code>KMSP</code> temp/humidity, 4-station hub-height wind (Fargo, Sioux Falls, Worthington, Mason City), calendar &amp; hour features.</p>
-            <p><span class="s-lbl">Blind spot:</span> Cannot see utility-scale solar ramps or planned/forced generation outages.</p>
-            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$31,720 &middot; Sharpe 1.83 &middot; DD -$7,018</p>
-          </div>
-          <div class="strat-card" style="border-top: 2px solid #10b981;">
-            <div class="s-head pill-d">Model D (Solar+Outages)</div>
-            <div class="s-tag">97 features · Physical Supply Layer</div>
-            <p><span class="s-lbl">Thesis:</span> Layers physical supply constraints on top of Model A to spot tight grid hours before Real-Time clears.</p>
-            <p><span class="s-lbl">What's added (+11):</span> MISO <code>MOM</code> North/MISO <b>solar forecast &amp; 1h solar ramp</b> + <b>generation outage forecasts</b> (Planned, Forced, Unplanned, Derated MW).</p>
-            <p><span class="s-lbl">Trade-off:</span> Highest standalone P&amp;L and catches outage-driven tightness; slightly more sensitive to outage reporting noise.</p>
-            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$36,191 &middot; Sharpe 2.02 &middot; DD -$7,131</p>
-          </div>
-          <div class="strat-card" style="border-top: 2px solid #f59e0b;">
-            <div class="s-head pill-c">Ensemble (AD · Vol-Sized)</div>
-            <div class="s-tag">50% A + 50% D · D&minus;2 Vol Sizing (0.5&ndash;1.5 MW)</div>
-            <p><span class="s-lbl">Thesis:</span> Averages our two strongest signals (zero tuned weights) and scales size by strictly leak-free <code>D&minus;2</code> daily spread volatility: <code>clip(l2std / $20, 0.5, 1.5) MW</code>.</p>
-            <p><span class="s-lbl">Why vol-sized:</span> Sizes down to 0.5 MW on calm days (small edge) and up to 1.5 MW after volatile days when utilities overpay for DA insurance (0.66 avg MW).</p>
-            <p><span class="s-lbl">Trade-off:</span> Strongest risk-adjusted curve in 540d OOS&mdash;beats flat 1 MW in 2025, 2026, and ex-Jan-2026 using <i>less</i> average exposure.</p>
-            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$52,524 &middot; Sharpe 2.26 &middot; DD -$6,950</p>
-          </div>
-        </div>
-        <div class="rule-bar">
-          <b>Shared Execution Rule (All 3 Models, 1 MW flat, $0.50/MWh fee):</b>
-          &nbsp;<span class="tag-buy">INC (+1 MW)</span> when <code>spread_p50 &gt; +$2.00</code> &amp; <code>spike_prob &lt; 15%</code>
-          &nbsp;&middot;&nbsp;<span style="color:#60a5fa; font-family:JetBrains Mono,monospace; font-weight:600;">DEC (&minus;1 MW)</span> when <code>spread_p50 &lt; &minus;$5.00</code> &amp; <code>spike_prob &lt; 15%</code>
-          &nbsp;&middot;&nbsp;<span style="color:#9ca3af; font-family:JetBrains Mono,monospace;">SKIP</span> when <code>spike_prob &ge; 15%</code>.
-          <br><b>Always INC (grey baseline):</b> Blindly sells 1 MW DA every hour with no filtering&mdash;collects the raw DA&gt;RT premium but absorbs every spike (e.g. &minus;$6,449 on Sep 17, 2026).
-        </div>
-        <div class="meta" style="margin-bottom: 10px;"><b>Tested &amp; Excluded (540d OOS):</b> <code>B_wind_netload</code> (Sharpe 0.88), <code>C_gas_heatrate</code> (Sharpe 0.69), <code>ILLINOIS.HUB</code> spread (Sharpe 0.81), symmetric <code>LogReg</code> spike veto (filtered winning post-spike INCs), and forced extreme-weather <code>DEC</code> overrides (lowered P&amp;L &amp; Sharpe).</div>
-        <details class="drawer" ontoggle="resizeAllPlots()">
-          <summary>▸ View Diagnostic Charts (LMP Components &amp; Seasonal MAE)</summary>
-          <div style="margin-bottom: 18px;">
-            <h3 style="margin-top: 6px;">Predicted LMP Components (MEC + MCC + MLC)</h3>
-            {_fig_html(fig_comp)}
-          </div>
-          <div>
-            <h3>Walk-Forward Out-of-Sample DA MAE by Season ($/MWh)</h3>
-            {_fig_html(fig_seas)}
-          </div>
-        </details>
-      </details>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="./research.html" style="display:inline-block; padding:5px 11px; border-radius:3px; background:#1e293b; border:1px solid #f59e0b; color:#fde68a; text-decoration:none; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:600;">Open Research Lab ▸</a>
+        <a href="./models.html" style="display:inline-block; padding:5px 11px; border-radius:3px; background:#1e293b; border:1px solid #3b82f6; color:#93c5fd; text-decoration:none; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:600;">Model Guide &amp; Math ▸</a>
+      </div>
     </div>
-    {p4_card_html}
     <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 12:17 UTC (6:17 AM CST) via GitHub Actions</footer>
   </div>
   <div class="modal-bg" id="yd-modal" onclick="if(event.target===this)closeModals()">
@@ -1347,7 +1304,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     docs_out.write_text(html)
     (reports_dir / "dashboard.html").write_text(html)
     from build_models_page import build_models_page
+    from build_research_page import build_research_page
     build_models_page(reports_dir=reports_dir, docs_dir=docs_dir)
+    build_research_page(reports_dir=reports_dir, docs_dir=docs_dir)
     logger.info("Built upgraded v2 dashboard -> %s", docs_out)
     return docs_out
 
