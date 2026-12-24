@@ -189,13 +189,13 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
         if "d" in meta and (MODELS_DIR / "challenger_d_p50.joblib").exists():
             p50_d = joblib.load(MODELS_DIR / "challenger_d_p50.joblib").predict(df_t[meta["d"]])
             sp_d = joblib.load(MODELS_DIR / "challenger_d_clf.joblib").predict_proba(df_t[meta["d"]])[:, 1]
-            ens_p50 = (p50_a + p50_b + p50_c + p50_d) / 4.0
-            ens_sp = (sp_a + sp_b + sp_c + sp_d) / 4.0
+            ens_p50 = 0.5 * (p50_a + p50_d)
+            ens_sp = 0.5 * (sp_a + sp_d)
         else:
             p50_d = p50_a.copy()
             sp_d = sp_a.copy()
-            ens_p50 = (p50_a + p50_b + p50_c) / 3.0
-            ens_sp = (sp_a + sp_b + sp_c) / 3.0
+            ens_p50 = p50_a.copy()
+            ens_sp = sp_a.copy()
         ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
         d_mw = np.where((p50_d > 2.0) & (sp_d < 0.15), 1.0, np.where((p50_d < -5.0) & (sp_d < 0.15), -1.0, 0.0))
         a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, np.where((p50_a < -5.0) & (sp_a < 0.15), -1.0, 0.0))
@@ -231,7 +231,7 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
     summary: dict = {
         "model_a": {"name": "Model A (Base)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
         "model_d": {"name": "Model D (Solar+Outages)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
-        "challenger": {"name": "Ensemble (ABCD)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
+        "challenger": {"name": "Ensemble (AD)", "settled_days": 0, "net_pnl": 0.0, "active_hrs_latest": 0, "exp_latest": 0.0, "win_rate": None},
         "latest_date": target_date.isoformat(),
         "leader": "Pending live settlement",
     }

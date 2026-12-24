@@ -113,14 +113,14 @@ def main() -> None:
     oof_ens = merged[
         ["interval_start", "operating_date", "est_he", "da_lmp", "rt_lmp", "da_rt_spread", "fold"]
     ].copy()
-    oof_ens["spread_p50"] = (merged["a_p50"] + merged["b_p50"] + merged["c_p50"] + merged["d_p50"]) / 4.0
-    oof_ens["spike_prob"] = (merged["a_sp"] + merged["b_sp"] + merged["c_sp"] + merged["d_sp"]) / 4.0
+    oof_ens["spread_p50"] = 0.5 * (merged["a_p50"] + merged["d_p50"])
+    oof_ens["spike_prob"] = 0.5 * (merged["a_sp"] + merged["d_sp"])
     oof_ens.to_parquet(REPORTS_DIR / "spread_oof_ens.parquet", index=False)
 
     for label, sub in [
         ("Model A (Base)", oof_a),
         ("Model D (Solar+Outages)", oof_d),
-        ("Ensemble (ABCD)", oof_ens),
+        ("Ensemble (AD)", oof_ens),
     ]:
         mw = np.where((sub["spread_p50"] > 2.0) & (sub["spike_prob"] < 0.15), 1.0,
                       np.where((sub["spread_p50"] < -5.0) & (sub["spike_prob"] < 0.15), -1.0, 0.0))

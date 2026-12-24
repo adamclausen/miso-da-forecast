@@ -180,7 +180,7 @@ def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
     for key, label, short_lbl, mw_c, sp_c, pill_cls in [
         ("a", "Model A (Base)", "Model A", "a_mw", "a_spread_p50", "pill-a"),
         ("d", "Model D (Solar+Outages)", "Model D", "d_mw", "d_spread_p50", "pill-d"),
-        ("c", "Ensemble (ABCD)", "Ensemble", "ens_mw", "ens_spread_p50", "pill-c"),
+        ("c", "Ensemble (AD)", "Ensemble", "ens_mw", "ens_spread_p50", "pill-c"),
     ]:
         if mw_c not in grp.columns:
             continue
@@ -327,7 +327,7 @@ def _build_ledger_rows(reports_dir: Path) -> tuple[str, str, str]:
     model_specs = [
         ("Model A (Base)", "a_mw", "a_spread_p50", "a_spike_prob", "pill-a"),
         ("Model D (Solar+Outages)", "d_mw", "d_spread_p50", "d_spike_prob", "pill-d"),
-        ("Ensemble (ABCD)", "ens_mw", "ens_spread_p50", "ens_spike_prob", "pill-c"),
+        ("Ensemble (AD)", "ens_mw", "ens_spread_p50", "ens_spike_prob", "pill-c"),
     ]
 
     all_dates = sorted(clog["operating_date"].unique(), reverse=True)
@@ -601,7 +601,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     if oof_ens_path.exists():
         oof_ens = pd.read_parquet(oof_ens_path)
         eq_ens = _compute_equity_series(oof_ens, _active_mw(oof_ens))
-        traces.append((eq_ens, f"Ensemble (ABCD) [${eq_ens.iloc[-1]:,.0f}]", "#f59e0b", 2.0))
+        traces.append((eq_ens, f"Ensemble (AD) [${eq_ens.iloc[-1]:,.0f}]", "#f59e0b", 2.0))
     traces.append((eq_always, f"Always INC Benchmark [${eq_always.iloc[-1]:,.0f}]", "#94a3b8", 1.4))
 
     for eq, lbl, color, lw in traces:
@@ -959,7 +959,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
 
     <div class="card">
-      <h3>Live Model Race: Model A vs. Model D vs. Ensemble (ABCD)</h3>
+      <h3>Live Model Race: Model A vs. Model D vs. Ensemble (AD)</h3>
       <div class="meta" style="margin-bottom: 10px;">
         Leader: <b>{chal.get('leader', 'Pending live settlement')}</b> · Latest day: {chal.get('latest_date', op_day_label)}
       </div>
@@ -984,7 +984,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
               <td>${chal.get('model_d', {}).get('exp_latest', 0.0):,.2f}</td>
             </tr>
             <tr>
-              <td><span class="pill pill-c">Ensemble (ABCD)</span></td>
+              <td><span class="pill pill-c">Ensemble (AD)</span></td>
               <td>{chal.get('challenger', {}).get('settled_days', 0)}</td>
               <td>${chal.get('challenger', {}).get('net_pnl', 0.0):,.2f}</td>
               <td>{f"{chal['challenger']['win_rate']*100:.1f}%" if chal.get('challenger', {}).get('win_rate') is not None else "—"}</td>
