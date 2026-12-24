@@ -2,8 +2,8 @@ name: Daily Forecast & Dashboard
 
 on:
   schedule:
-    # 13:00 UTC = 7:00 AM CST (winter) / 8:00 AM CDT (summer) — safely before 9:30 AM CT bid cutoff
-    - cron: "0 13 * * *"
+    # 12:17 UTC = 6:17 AM CST (winter) / 7:17 AM CDT (summer) — off-peak minute ahead of 9:30 AM CT bid cutoff
+    - cron: "17 12 * * *"
   workflow_dispatch:
 
 permissions:
