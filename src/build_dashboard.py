@@ -61,15 +61,16 @@ def _bid_reason(
     load_lrz1: float | None,
     gas_price: float | None,
     ws100: float | None,
+    include_extras: bool = False,
 ) -> str:
     ctx_parts: list[str] = []
-    if wf_north is not None and pd.notna(wf_north):
+    if include_extras and wf_north is not None and pd.notna(wf_north):
         ctx_parts.append(f"North wind {wf_north/1000.0:.1f} GW")
     if ws100 is not None and pd.notna(ws100):
         ctx_parts.append(f"100m speed {ws100:.1f} m/s")
     if load_lrz1 is not None and pd.notna(load_lrz1):
         ctx_parts.append(f"LRZ1 load {load_lrz1/1000.0:.1f} GW")
-    if gas_price is not None and pd.notna(gas_price):
+    if include_extras and gas_price is not None and pd.notna(gas_price):
         ctx_parts.append(f"Henry Hub ${gas_price:.2f}")
     ctx = ", ".join(ctx_parts)
 
@@ -154,6 +155,7 @@ def _build_ledger_rows(reports_dir: Path) -> str:
                     hr.get("lf_lrz1_mtlf"),
                     hr.get("hh_gas_price"),
                     hr.get("wind_speed100"),
+                    include_extras=(mw_c == "ens_mw"),
                 )
                 ada, art = hr["actual_da"], hr["actual_rt"]
                 if pd.notna(ada) and pd.notna(art):
