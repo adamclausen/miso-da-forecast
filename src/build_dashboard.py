@@ -557,6 +557,93 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     comp_m = mm["overall"]["comp_resid"]
     drift = bool(lm.get("drift_alert", False))
     drift_msg = lm.get("drift_message", "Live track record initializing.")
+    # Build clickable modals for Latest Forecast, Henry Hub Gas, and DA Model Accuracy
+    # 1. Latest Forecast 7-day trend (last 6 actual daily means + tomorrow forecast)
+    fc_trend_fig = go.Figure()
+    da_hist_p = Path("data/raw/miso/da_hourly_lmp.parquet")
+    if da_hist_p.exists():
+        dh = pd.read_parquet(da_hist_p)
+        dh["op_d"] = pd.to_datetime(dh["Interval Start"], utc=True).dt.tz_convert("Etc/GMT+5").dt.date
+        d_avg = dh.groupby("op_d", sort=True)["LMP"].mean().tail(7)
+        fc_trend_fig.add_trace(
+            go.Scatter(x=[str(d) for d in d_avg.index], y=d_avg.values, mode="lines+markers", name="Actual Daily Avg DA LMP", line=dict(color="#64748b", width=2), marker=dict(size=5))
+        )
+    if not fc.empty:
+        fc_trend_fig.add_trace(
+            go.Scatter(x=[op_day_label], y=[fc_mean], mode="markers+text", name="Tomorrow Forecast (P50)", marker=dict(color="#3b82f6", size=10), text=[f"${fc_mean:.2f}"], textposition="top center")
+        )
+    _desk_layout(fc_trend_fig, height=220, b=52, l=50, r=16, yaxis_title="$/MWh")
+    fc_modal_html = (
+        f"<div class='modal-title'>Latest Forecast — {op_day_label} (MINN.HUB)</div>"
+        f"<div class='meta' style='margin-top:8px; line-height:1.55; color:#cbd5e1;'>"
+        f"<b>What ${fc_mean:.2f}/MWh means:</b> The 24-hour average of our predicted Day-Ahead wholesale electricity price "
+        f"at the MISO Minnesota Hub (<b>MINN.HUB</b>) for <b>{op_day_label}</b>. Individual hours range from "
+        f"<b>${fc_min:.2f}</b> to <b>${fc_max:.2f}/MWh</b> (roughly <b>{fc_mean/1000:.3f}¢/kWh</b> wholesale before retail delivery)."
+        f"</div>"
+        f"<div style='margin-top:12px;'><div class='label' style='font-size:0.7rem; color:#6b7280; text-transform:uppercase; margin-bottom:4px;'>7-Day Daily Average Trend</div>"
+        f"{_fig_html(fc_trend_fig)}</div>"
+        f"<div class='meta' style='margin-top:10px; font-size:0.76rem;'>Sources: "
+        f"<a href='https://www.misoenergy.org/markets-and-operations/real-time--market-data/market-reports/' target='_blank' rel='noopener' style='color:#60a5fa;'>MISO Market Reports</a> · "
+        f"<a href='https://open-meteo.com/' target='_blank' rel='noopener' style='color:#60a5fa;'>Open-Meteo Weather API</a></div>"
+    )
+
+    # 2. Henry Hub Gas 7-day trend
+    gas_trend_fig = go.Figure()
+    gas_summary_txt = "No Henry Hub data loaded."
+    if gas_path.exists():
+        g7 = pd.read_parquet(gas_path)
+        g7["gas_date"] = pd.to_datetime(g7["gas_date"])
+        g7 = g7.sort_values("gas_date").tail(7)
+        if len(g7) >= 2:
+            cur_g, prev_g, first_g = float(g7["hh_price"].iloc[-1]), float(g7["hh_price"].iloc[-2]), float(g7["hh_price"].iloc[0])
+            dod = cur_g - prev_g
+            wchg = cur_g - first_g
+            gas_summary_txt = (
+                f"<b>Latest: ${cur_g:.2f}/MMBtu</b> ({g7['gas_date'].iloc[-1].strftime('%Y-%m-%d')}) · "
+                f"1-day: <b>{dod:+.2f}</b> · 7-obs: <b>{wchg:+.2f}</b>. "
+                f"Henry Hub is the benchmark US natural gas price—since gas plants frequently set the marginal cost of power in MISO, "
+                f"gas spikes push Day-Ahead electricity higher (especially during winter cold snaps). "
+                f"Our Challenger model lags gas strictly ≤ D-2 to prevent leakage."
+            )
+            gas_trend_fig.add_trace(
+                go.Scatter(x=g7["gas_date"].dt.strftime("%m-%d"), y=g7["hh_price"], mode="lines+markers", line=dict(color="#f59e0b", width=2.2), marker=dict(size=6), name="Henry Hub Spot")
+            )
+    _desk_layout(gas_trend_fig, height=220, b=46, l=50, r=16, yaxis_title="$/MMBtu")
+    gas_modal_html = (
+        f"<div class='modal-title'>Henry Hub Natural Gas Spot Price</div>"
+        f"<div class='meta' style='margin-top:8px; line-height:1.55; color:#cbd5e1;'>{gas_summary_txt}</div>"
+        f"<div style='margin-top:12px;'><div class='label' style='font-size:0.7rem; color:#6b7280; text-transform:uppercase; margin-bottom:4px;'>Recent 7 Trading Days ($/MMBtu)</div>"
+        f"{_fig_html(gas_trend_fig)}</div>"
+        f"<div class='meta' style='margin-top:10px; font-size:0.76rem;'>Source: "
+        f"<a href='https://fred.stlouisfed.org/series/DHHNGSP' target='_blank' rel='noopener' style='color:#60a5fa;'>FRED — Henry Hub Natural Gas Spot Price (DHHNGSP)</a></div>"
+    )
+
+    # 3. DA Model Accuracy explainer modal
+    n1_m = mm["overall"]["naive_d1"]
+    acc_modal_html = (
+        f"<div class='modal-title'>DA Model Accuracy — How It's Measured</div>"
+        f"<div class='meta' style='margin-top:8px; line-height:1.55; color:#cbd5e1;'>"
+        f"Evaluated across <b>{mm['oof_rows']:,} strictly unseen hours</b> ({mm['folds']} expanding monthly walk-forward folds, zero future peeking)."
+        f"</div>"
+        f"<table style='margin-top:12px;'>"
+        f"<thead><tr><th>Metric</th><th>Model</th><th>Naive D-1</th><th>Plain-English Meaning</th></tr></thead>"
+        f"<tbody>"
+        f"<tr><td class='mono'><b>MAE</b></td><td class='mono'>${comp_m['mae']:.2f}</td><td class='mono'>${n1_m['mae']:.2f}</td>"
+        f"<td style='color:#cbd5e1;'><b>Mean Absolute Error:</b> Average dollar miss per hour. Lower is better (~30% more accurate than guessing yesterday's price).</td></tr>"
+        f"<tr><td class='mono'><b>80% Cov</b></td><td class='mono'>{comp_m['coverage_80']*100:.1f}%</td><td class='mono'>—</td>"
+        f"<td style='color:#cbd5e1;'><b>Interval Coverage:</b> How often the actual DA price landed inside our shaded P10–P90 band. Ideal target is <b>80.0%</b>.</td></tr>"
+        f"<tr><td class='mono'><b>SpikeRec</b></td><td class='mono'>{comp_m['spike_recall']*100:.1f}%</td><td class='mono'>{n1_m['spike_recall']*100:.1f}%</td>"
+        f"<td style='color:#cbd5e1;'><b>Spike Recall:</b> Share of extreme hours (&gt;$100/MWh) where our model also predicted &gt;$100/MWh.</td></tr>"
+        f"<tr><td class='mono'><b>RMSE</b></td><td class='mono'>${comp_m['rmse']:.2f}</td><td class='mono'>${n1_m['rmse']:.2f}</td>"
+        f"<td style='color:#cbd5e1;'><b>Root Mean Squared Error:</b> Penalizes big misses harder than MAE—lower means fewer nasty surprises.</td></tr>"
+        f"</tbody></table>"
+        f"<div class='meta' style='margin-top:12px; line-height:1.5; color:#9ca3af;'>"
+        f"<b>How it's built:</b> Three separate residual gradient-boosted models predict the day-over-day change in "
+        f"<b>Energy (MEC)</b>, <b>Congestion (MCC)</b>, and <b>Loss (MLC)</b> from D-1 same hour, then add them back together. "
+        f"That lets the model extrapolate during extreme cold snaps and wind-driven drops."
+        f"</div>"
+    )
+
     drift_dot = "#ef4444" if drift else "#10b981"
     updated_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     last_retrain = rh[-1]["timestamp_utc"][:10] if rh else "Initial fit"
@@ -696,22 +783,22 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <div class="value">+${bt_total_net:,.0f}</div>
         <div class="sub">{bt_ret_pct:+.1f}% net · Sharpe {bt_sharpe:.2f} vs. Always INC +${st_always['net_pnl']:,.0f}</div>
       </div>
-      <div class="kpi">
+      <div class="kpi kpi-click" onclick="openModal('fc-modal')" title="Click for forecast details and 7-day trend">
         <div class="label">Latest Forecast ({op_day_label})</div>
         <div class="value">${fc_mean:.2f}/MWh</div>
-        <div class="sub">Range ${fc_min:.2f}–${fc_max:.2f} · {inc_count}/24 hrs INC</div>
+        <div class="sub">Range ${fc_min:.2f}–${fc_max:.2f} · {inc_count}/24 hrs INC · <span class="btn-link">Details ▸</span></div>
       </div>
-      <div class="kpi">
+      <div class="kpi kpi-click" onclick="openModal('gas-modal')" title="Click for Henry Hub 7-day trend and source">
         <div class="label">Henry Hub Gas (Latest)</div>
         <div class="value">{latest_gas_str}</div>
-        <div class="sub">Daily spot (FRED DHHNGSP)</div>
+        <div class="sub">Daily spot (FRED DHHNGSP) · <span class="btn-link">Details ▸</span></div>
       </div>
-      <div class="kpi">
+      <div class="kpi kpi-click" onclick="openModal('acc-modal')" title="Click for metric definitions and methodology">
         <div class="label">DA Model Accuracy</div>
         <div class="value">${comp_m['mae']:.2f} MAE</div>
-        <div class="sub">80% Cov: {comp_m['coverage_80']*100:.1f}% · SpikeRec: {comp_m['spike_recall']*100:.1f}%</div>
+        <div class="sub">80% Cov: {comp_m['coverage_80']*100:.1f}% · SpikeRec: {comp_m['spike_recall']*100:.1f}% · <span class="btn-link">Details ▸</span></div>
       </div>
-      <div class="kpi kpi-click" onclick="openYdModal()" title="Click to inspect yesterday's settled bids">
+      <div class="kpi kpi-click" onclick="openModal('yd-modal')" title="Click to inspect yesterday's settled bids">
         {yd_tile_html}
       </div>
     </div>
@@ -801,16 +888,43 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
     <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 13:00 UTC via GitHub Actions</footer>
   </div>
-  <div class="modal-bg" id="yd-modal" onclick="if(event.target===this)closeYdModal()">
+  <div class="modal-bg" id="yd-modal" onclick="if(event.target===this)closeModals()">
     <div class="modal-box">
-      <button class="modal-close" onclick="closeYdModal()">✕</button>
+      <button class="modal-close" onclick="closeModals()">✕</button>
       {yd_modal_html}
     </div>
   </div>
+  <div class="modal-bg" id="fc-modal" onclick="if(event.target===this)closeModals()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModals()">✕</button>
+      {fc_modal_html}
+    </div>
+  </div>
+  <div class="modal-bg" id="gas-modal" onclick="if(event.target===this)closeModals()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModals()">✕</button>
+      {gas_modal_html}
+    </div>
+  </div>
+  <div class="modal-bg" id="acc-modal" onclick="if(event.target===this)closeModals()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModals()">✕</button>
+      {acc_modal_html}
+    </div>
+  </div>
   <script>
-    function openYdModal() {{ document.getElementById('yd-modal').classList.add('open'); }}
-    function closeYdModal() {{ document.getElementById('yd-modal').classList.remove('open'); }}
-    document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeYdModal(); }});
+    function openModal(id) {{
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('open');
+      setTimeout(resizeAllPlots, 20);
+    }}
+    function closeModals() {{
+      document.querySelectorAll('.modal-bg.open').forEach(function(el) {{
+        el.classList.remove('open');
+      }});
+    }}
+    document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeModals(); }});
     function toggleDetail(idx) {{
       const row = document.getElementById('det-' + idx);
       const lbl = document.getElementById('lbl-' + idx);
