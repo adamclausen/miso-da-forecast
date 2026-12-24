@@ -257,6 +257,7 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a class="back-btn" href="./index.html">← Live Cockpit</a>
+        <a class="back-btn" href="./champion.html">Champion (97)</a>
         <a class="back-btn" href="./research.html">Research Lab ▸</a>
         <a class="back-btn" href="./learn.html">Study Guide ▸</a>
       </div>
