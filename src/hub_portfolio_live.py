@@ -290,7 +290,16 @@ def run_live(target_date: date | None = None) -> None:
     sum_inv = sum(inv_v.values())
     rp_weights = {h: inv_v[h] / sum_inv for h in hub_names}
 
-    # Build live shared feature slice using live load forecast + live hub weather
+    # Build live shared feature slice using shadow_challenger._build_target_df (never stale features_hourly!)
+    from shadow_challenger import _build_target_df as _sc_build_target_df
+    live_shared_slice = _sc_build_target_df(target_date)
+    if not live_shared_slice.empty:
+        live_shared_slice["interval_start"] = pd.to_datetime(live_shared_slice["interval_start"], utc=True)
+        # Overlay live D+1 rows onto shared historical frame so lags/diffs stay continuous
+        keep_cols = [c for c in shared.columns if c in live_shared_slice.columns]
+        live_part = live_shared_slice[keep_cols].copy()
+        shared = pd.concat([shared, live_part], ignore_index=True).drop_duplicates("interval_start", keep="last").sort_values("interval_start").reset_index(drop=True)
+
     new_rows = []
     for hub, slug, city in HUB_SPECS:
         h_hist = hubs_raw[(hubs_raw["Location"] == hub) & (hubs_raw["ts"] < target_hours_utc.min())].copy()
@@ -302,6 +311,9 @@ def run_live(target_date: date | None = None) -> None:
             logger.warning("Skipping %s live (%d/24 rows)", hub, len(df_t))
             continue
         fcols = meta[slug]
+        nan_frac = float(df_t[fcols].isna().mean().mean())
+        if nan_frac > 0.10:
+            logger.warning("%s live features have %.1f%% NaNs (check upstream live feeds)", hub, nan_frac * 100)
         reg = joblib.load(MODELS_DIR / f"hub_{slug}_p50.joblib")
         clf = joblib.load(MODELS_DIR / f"hub_{slug}_clf.joblib")
         p50 = reg.predict(df_t[fcols])
