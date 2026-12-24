@@ -148,16 +148,22 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
         ens_mw = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, 0.0)
         a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, 0.0)
 
+        ct_dt = df_t["interval_start"].dt.tz_convert("America/Chicago")
         new_rows = pd.DataFrame({
             "operating_date": target_date.isoformat(),
             "est_he": df_t["est_he"].astype(int),
             "interval_start_utc": df_t["interval_start"],
+            "interval_start_ct": ct_dt.dt.strftime("%Y-%m-%d %H:%M %Z"),
             "a_spread_p50": np.round(p50_a, 2),
             "a_spike_prob": np.round(sp_a, 4),
             "a_mw": a_mw,
             "ens_spread_p50": np.round(ens_p50, 2),
             "ens_spike_prob": np.round(ens_sp, 4),
             "ens_mw": ens_mw,
+            "wf_north_mw": np.round(df_t["wf_north_mw"].to_numpy(dtype=float), 0),
+            "lf_lrz1_mtlf": np.round(df_t["lf_lrz1_mtlf"].to_numpy(dtype=float), 0),
+            "hh_gas_price": np.round(df_t["hh_gas_price"].to_numpy(dtype=float), 2),
+            "wind_speed100": np.round(df_t["wind_corridor_speed100_mean"].to_numpy(dtype=float), 1),
         })
         if CHAL_LOG_PATH.exists():
             old = pd.read_parquet(CHAL_LOG_PATH)
