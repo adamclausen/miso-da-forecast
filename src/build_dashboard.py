@@ -750,8 +750,8 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
 
     p4_card_html = (
             "<div class='card'>"
-            "<h3>Apples-to-Apples: MINN.HUB Only vs. 4-Hub Diversified (Ensemble AD · 1 MW Total, Dynamic Vol-Fee)</h3>"
-            "<div class='meta' style='margin-bottom:8px;'>Exact same Ensemble (AD &middot; Vol-Sized) model on every hub &middot; <b>4-Hub Equal</b> cuts MaxDD by 37% (&minus;$7,055 vs. &minus;$11,245) at matching Sharpe (1.43 vs. 1.41). Scaled to the same &minus;$11,245 risk (<b>1.59 MW</b>), 4-Hub Equal yields <b>+$40,058</b> (+30% more than MINN.HUB alone).</div>"
+            "<h3>Apples-to-Apples: MINN.HUB Only vs. 4-Hub Diversified (Full Ensemble AD · 1 MW Total, Dynamic Vol-Fee)</h3>"
+            "<div class='meta' style='margin-bottom:8px;'>Exact same <b>$144,488</b> MINN.HUB Ensemble (AD) vs. full-feature <b>4-Hub Equal</b> (<b>$128,945</b>, Sharpe 1.56, MaxDD &minus;$6,888 vs. &minus;$8,217). 4-Hub cuts MaxDD by 16% but lags on return because LOUISIANA.HUB lacks MISO South load/outage zones.</div>"
             + _fig_html(fig_p4)
             + p4_live_html
             + "</div>"
