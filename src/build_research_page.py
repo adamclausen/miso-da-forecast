@@ -132,6 +132,8 @@ def _load_experiments_html(reports_dir: Path) -> tuple[str, int]:
         return empty_html, 0
 
     rows = []
+    champ_net, champ_sh, champ_mdd = 44488.0, 1.94, -8217.0
+    champ_calmar = champ_net / abs(champ_mdd)
     for f in files:
         try:
             rec = json.loads(f.read_text())
@@ -146,17 +148,35 @@ def _load_experiments_html(reports_dir: Path) -> tuple[str, int]:
         sh_s = f"{float(sharpe):.2f}" if isinstance(sharpe, (int, float)) else "—"
         mdd = rec.get("max_dd")
         mdd_s = f"${float(mdd):+,.0f}" if isinstance(mdd, (int, float)) else "—"
+        calmar_s = "—"
+        gate_eval = "—"
+        if isinstance(pnl, (int, float)) and isinstance(sharpe, (int, float)) and isinstance(mdd, (int, float)) and float(mdd) < 0:
+            cal = float(pnl) / abs(float(mdd))
+            calmar_s = f"{cal:.2f}"
+            d_pnl_pct = ((float(pnl) - champ_net) / champ_net) * 100.0
+            d_sh = float(sharpe) - champ_sh
+            if d_pnl_pct >= 0 and d_sh >= 0:
+                gate_eval = "<span style='color:#34d399;'>Beats both</span>"
+            elif d_pnl_pct < 0 and d_sh > 0:
+                ratio = d_sh / abs(d_pnl_pct)
+                ok = ratio >= 0.10 and float(sharpe) >= 2.00
+                col = "#34d399" if ok else "#f87171"
+                gate_eval = f"<span style='color:{col};'>{ratio:+.3f} Sh/1%</span>"
+            else:
+                gate_eval = "<span style='color:#f87171;'>Worse risk/ret</span>"
         notes = html_lib.escape(str(rec.get("notes", "")))
         rows.append(
             f"<tr><td><b>{name}</b><div class='meta'>{notes}</div></td>"
             f"<td class='mono'>{pnl_s}</td>"
             f"<td class='mono'>{sh_s}</td>"
             f"<td class='mono'>{mdd_s}</td>"
+            f"<td class='mono'>{calmar_s}</td>"
+            f"<td class='mono'>{gate_eval}</td>"
             f"<td><span class='badge {b_cls}'>{html_lib.escape(status.title())}</span></td></tr>"
         )
     table_html = (
         "<div class='scroll-x'><table>"
-        "<thead><tr><th>Experiment</th><th>540d Net P&amp;L</th><th>Sharpe</th><th>MaxDD</th><th>Gate</th></tr></thead>"
+        "<thead><tr><th>Experiment</th><th>540d Net P&amp;L</th><th>Sharpe</th><th>MaxDD</th><th>Calmar</th><th>Efficiency</th><th>Gate</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
     )
     return table_html, len(rows)
@@ -407,9 +427,9 @@ def build_research_page(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_D
     </div>
 
     <div class="gate-banner">
-      <b>Promotion Gate:</b> Every experiment runs strictly out-of-sample (<code>540d</code> walk-forward, leak-free <code>&le; D&minus;1 09:30 CT</code>, Dynamic Vol-Fee <code>$0.50&ndash;$5.00/MWh</code>).
-      Nothing moves onto the Live Cockpit unless it improves risk-adjusted performance versus our champion
-      <b>Ensemble (AD &middot; Vol-Sized)</b> at <b>${STARTING_CAPITAL + champ_net:,.0f}</b> (<b>+${champ_net:,.0f}</b> net, Sharpe <b>{champ_sharpe:.2f}</b>, MaxDD <b>${champ_mdd:+,.0f}</b>).
+      <b>Promotion Gate &amp; Efficiency Standard:</b> All tests run 540d walk-forward, leak-free (<code>&le; D&minus;1 09:30 CT</code>), Dynamic Vol-Fee (<code>$0.50&ndash;$5.00/MWh</code>).
+      To beat our champion <b>Ensemble (AD &middot; Vol-Sized)</b> (<b>+${champ_net:,.0f}</b>, Sharpe <b>{champ_sharpe:.2f}</b>, MaxDD <b>${champ_mdd:+,.0f}</b>, Calmar <b>{champ_net/abs(champ_mdd):.2f}</b>),
+      a candidate must either <b>beat both P&amp;L and Sharpe</b>, OR pass the risk-reduction hurdle: <b>Sharpe &ge; 2.00</b> <u>and</u> <b>&ge; +0.10 Sharpe per 1% drop in Net P&amp;L</b>.
     </div>
 
     <div class="kpis">
