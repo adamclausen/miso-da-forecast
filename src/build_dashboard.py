@@ -237,16 +237,18 @@ def _build_yesterday_modal(reports_dir: Path) -> tuple[str, str, str]:
     return tile_html, modal_html, yd
 
 
-def _build_ledger_rows(reports_dir: Path) -> str:
+def _build_ledger_rows(reports_dir: Path) -> tuple[str, str, str]:
+    """Return (latest_pending_html, yesterday_settled_html, history_compact_html)."""
     chal_log_path = reports_dir / "challenger_log.parquet"
     da_path = Path("data/raw/miso/da_hourly_lmp.parquet")
     rt_path = Path("data/raw/miso/rt_hourly_lmp.parquet")
+    empty = "<tr><td colspan='7'>No live days logged yet.</td></tr>"
     if not chal_log_path.exists():
-        return "<tr><td colspan='7'>No live days logged yet.</td></tr>"
+        return empty, empty, empty
 
     clog = pd.read_parquet(chal_log_path)
     if clog.empty:
-        return "<tr><td colspan='7'>No live days logged yet.</td></tr>"
+        return empty, empty, empty
 
     clog["interval_start_utc"] = pd.to_datetime(clog["interval_start_utc"], utc=True)
     if da_path.exists():
@@ -263,101 +265,128 @@ def _build_ledger_rows(reports_dir: Path) -> str:
     else:
         clog["actual_rt"] = np.nan
 
-    dates = sorted(clog["operating_date"].unique(), reverse=True)[:14]
-    parts: list[str] = []
-    idx = 0
-    for op_d in dates:
-        grp = clog[clog["operating_date"] == op_d].sort_values("est_he")
-        settled = grp["actual_da"].notna().all() and grp["actual_rt"].notna().all()
-        badge = "Settled" if settled else "Pending"
+    model_specs = [
+        ("Model A (Base)", "a_mw", "a_spread_p50", "a_spike_prob", "pill-a"),
+        ("Model D (Solar+Outages)", "d_mw", "d_spread_p50", "d_spike_prob", "pill-d"),
+        ("Ensemble (ABCD)", "ens_mw", "ens_spread_p50", "ens_spike_prob", "pill-c"),
+    ]
 
-        for m_label, mw_c, sp_c, risk_c, pill_cls in [
-            ("Model A (Base)", "a_mw", "a_spread_p50", "a_spike_prob", "pill-a"),
-            ("Model D (Solar+Outages)", "d_mw", "d_spread_p50", "d_spike_prob", "pill-d"),
-            ("Ensemble (ABCD)", "ens_mw", "ens_spread_p50", "ens_spike_prob", "pill-c"),
-        ]:
-            if mw_c not in grp.columns:
-                continue
-            mw_arr = grp[mw_c].to_numpy(dtype=float)
-            sp_arr = grp[sp_c].to_numpy(dtype=float)
-            active_hrs = int((mw_arr != 0).sum())
-            exp_net = float(np.sum(mw_arr * sp_arr - np.abs(mw_arr) * FEE_PER_MWH))
-            if settled:
-                act_spread = (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float)
-                act_net = float(np.sum(mw_arr * act_spread - np.abs(mw_arr) * FEE_PER_MWH))
-                act_cls = "pos" if act_net >= 0 else "neg"
-                act_str = f"${act_net:,.2f}"
-            else:
-                act_cls = ""
-                act_str = "Pending"
+    all_dates = sorted(clog["operating_date"].unique(), reverse=True)
+    pending_dates: list[str] = []
+    settled_dates: list[str] = []
+    for d in all_dates:
+        g = clog[clog["operating_date"] == d]
+        if g["actual_da"].notna().all() and g["actual_rt"].notna().all():
+            settled_dates.append(str(d))
+        else:
+            pending_dates.append(str(d))
 
-            detail_trs: list[str] = []
-            for _, hr in grp.iterrows():
-                mw_v = float(hr[mw_c])
-                if mw_v == 0:
+    idx_counter = [0]
+
+    def _rows_for_dates(target_dates: list[str]) -> str:
+        parts: list[str] = []
+        for op_d in target_dates:
+            grp = clog[clog["operating_date"] == op_d].sort_values("est_he")
+            settled = grp["actual_da"].notna().all() and grp["actual_rt"].notna().all()
+            badge = "Settled" if settled else "Pending"
+            for m_label, mw_c, sp_c, risk_c, pill_cls in model_specs:
+                if mw_c not in grp.columns:
                     continue
-                side = "INC" if mw_v > 0 else "DEC"
-                pos_lbl = "<span class='tag-buy'>Sell DA (INC)</span>" if side == "INC" else "<span style='color:#60a5fa; font-weight:600;'>Buy DA (DEC)</span>"
-                he = int(hr["est_he"])
-                ct_raw = str(hr.get("interval_start_ct", ""))
-                time_html = _format_ct_window(ct_raw, he)
-                sp50 = float(hr[sp_c])
-                rk = float(hr[risk_c])
-                reason = _bid_reason(
-                    side,
-                    sp50,
-                    rk,
-                    hr.get("wf_north_mw"),
-                    hr.get("lf_lrz1_mtlf"),
-                    hr.get("hh_gas_price"),
-                    hr.get("wind_speed100"),
-                    include_extras=(mw_c == "ens_mw"),
-                )
-                ada, art = hr["actual_da"], hr["actual_rt"]
-                if pd.notna(ada) and pd.notna(art):
-                    da_s, rt_s = f"${float(ada):.2f}", f"${float(art):.2f}"
-                    pnl_v = mw_v * (float(ada) - float(art)) - abs(mw_v) * FEE_PER_MWH
-                    pcls = "pos" if pnl_v >= 0 else "neg"
-                    pnl_s = f"<span class='{pcls}'>${pnl_v:,.2f}</span>"
+                idx = idx_counter[0]
+                idx_counter[0] += 1
+                mw_arr = grp[mw_c].to_numpy(dtype=float)
+                sp_arr = grp[sp_c].to_numpy(dtype=float)
+                active_hrs = int((mw_arr != 0).sum())
+                exp_net = float(np.sum(mw_arr * sp_arr - np.abs(mw_arr) * FEE_PER_MWH))
+                if settled:
+                    act_spread = (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float)
+                    act_net = float(np.sum(mw_arr * act_spread - np.abs(mw_arr) * FEE_PER_MWH))
+                    act_cls = "pos" if act_net >= 0 else "neg"
+                    act_str = f"${act_net:+,.2f}"
                 else:
-                    da_s = rt_s = "—"
-                    pnl_s = "Pending"
-                detail_trs.append(
-                    f"<tr>"
-                    f"<td style='white-space:nowrap;'>{time_html}</td>"
-                    f"<td style='white-space:nowrap;'>{pos_lbl}<br><span style='color:#94a3b8; font-size:0.76rem;'>{abs(mw_v):.0f} MWh @ MINN.HUB</span></td>"
-                    f"<td>${sp50:.2f}</td>"
-                    f"<td>{rk*100:.1f}%</td>"
-                    f"<td style='white-space:nowrap;'>{da_s} / {rt_s}</td>"
-                    f"<td>{pnl_s}</td>"
-                    f"<td style='color:#cbd5e1;'>{reason}</td>"
-                    f"</tr>"
-                )
+                    act_cls = ""
+                    act_str = "Pending"
 
-            detail_table = (
-                "<table style='margin-top:8px;'>"
-                "<thead><tr><th>Delivery Window</th><th>Position</th><th>Est. Spread</th><th>Spike Risk</th><th>DA / RT</th><th>Net P&amp;L</th><th>Why This Bid Was Made</th></tr></thead>"
-                f"<tbody>{''.join(detail_trs) or '<tr><td colspan=\"7\">No bids placed (skipped all 24 hours).</td></tr>'}</tbody></table>"
-            )
-            parts.append(
-                f"<tr class='ledger-row' onclick='toggleDetail({idx})'>"
-                f"<td><b>{op_d}</b></td>"
-                f"<td><span class='pill {pill_cls}'>{m_label}</span></td>"
-                f"<td>{badge}</td>"
-                f"<td>{active_hrs} / 24 hrs</td>"
-                f"<td>${exp_net:,.2f}</td>"
-                f"<td class='{act_cls}'>{act_str}</td>"
-                f"<td><span class='btn-link' id='lbl-{idx}'>View bids ▾</span></td>"
-                f"</tr>"
-                f"<tr class='detail-row' id='det-{idx}'><td colspan='7'><div class='detail-box'>"
-                f"<div style='font-size:0.84rem; color:#e2e8f0; margin-bottom:4px;'><b>{m_label} — {op_d} · MISO Minnesota Hub (MINN.HUB)</b></div>"
-                f"<div style='font-size:0.78rem; color:#94a3b8; margin-bottom:6px;'>"
-                f"<b>How virtuals work:</b> <b>INC</b> sells 1 MWh in DA (profits if DA &gt; RT); <b>DEC</b> buys 1 MWh in DA (profits if RT &gt; DA). Both automatically settle at Real-Time (no physical delivery · $0.50/MWh fee)."
-                f"</div>"
-                f"{detail_table}</div></td></tr>"
-            )
-            idx += 1
-    return "".join(parts)
+                detail_trs: list[str] = []
+                for _, hr in grp.iterrows():
+                    mw_v = float(hr[mw_c])
+                    if mw_v == 0:
+                        continue
+                    side = "INC" if mw_v > 0 else "DEC"
+                    pos_lbl = "<span class='tag-buy'>Sell DA (INC)</span>" if side == "INC" else "<span style='color:#60a5fa; font-family:JetBrains Mono,monospace; font-weight:600;'>Buy DA (DEC)</span>"
+                    time_html = _format_ct_window(str(hr.get("interval_start_ct", "")), int(hr["est_he"]))
+                    sp50 = float(hr[sp_c])
+                    rk = float(hr[risk_c])
+                    reason = _bid_reason(
+                        side, sp50, rk,
+                        hr.get("wf_north_mw"), hr.get("lf_lrz1_mtlf"),
+                        hr.get("hh_gas_price"), hr.get("wind_speed100"),
+                        include_extras=(mw_c in ("ens_mw", "d_mw")),
+                    )
+                    ada, art = hr["actual_da"], hr["actual_rt"]
+                    if pd.notna(ada) and pd.notna(art):
+                        da_s, rt_s = f"${float(ada):.2f}", f"${float(art):.2f}"
+                        pnl_v = mw_v * (float(ada) - float(art)) - abs(mw_v) * FEE_PER_MWH
+                        pnl_s = f"<span class='{'pos' if pnl_v>=0 else 'neg'}'>${pnl_v:+,.2f}</span>"
+                    else:
+                        da_s = rt_s = "—"
+                        pnl_s = "Pending"
+                    detail_trs.append(
+                        f"<tr><td style='white-space:nowrap;'>{time_html}</td>"
+                        f"<td style='white-space:nowrap;'>{pos_lbl}<br><span style='color:#6b7280; font-size:0.74rem;'>{abs(mw_v):.0f} MWh @ MINN.HUB</span></td>"
+                        f"<td>${sp50:.2f}</td><td>{rk*100:.1f}%</td>"
+                        f"<td style='white-space:nowrap;'>{da_s} / {rt_s}</td><td>{pnl_s}</td>"
+                        f"<td style='color:#cbd5e1;'>{reason}</td></tr>"
+                    )
+                detail_table = (
+                    "<table style='margin-top:8px;'>"
+                    "<thead><tr><th>Delivery Window</th><th>Position</th><th>Est. Spread</th><th>Spike Risk</th><th>DA / RT</th><th>Net P&amp;L</th><th>Why This Bid Was Made</th></tr></thead>"
+                    f"<tbody>{''.join(detail_trs) or '<tr><td colspan=\"7\">No bids placed (skipped all 24 hours).</td></tr>'}</tbody></table>"
+                )
+                parts.append(
+                    f"<tr class='ledger-row' onclick='toggleDetail({idx})'>"
+                    f"<td class='mono'><b>{op_d}</b></td>"
+                    f"<td><span class='pill {pill_cls}'>{m_label}</span></td>"
+                    f"<td>{badge}</td>"
+                    f"<td class='mono'>{active_hrs} / 24</td>"
+                    f"<td class='mono'>${exp_net:,.2f}</td>"
+                    f"<td class='{act_cls}'>{act_str}</td>"
+                    f"<td><span class='btn-link' id='lbl-{idx}'>View bids ▾</span></td></tr>"
+                    f"<tr class='detail-row' id='det-{idx}'><td colspan='7'><div class='detail-box'>"
+                    f"<div style='font-size:0.82rem; color:#e5e7eb; margin-bottom:4px;'><b>{m_label} — {op_d} · MISO Minnesota Hub (MINN.HUB)</b></div>"
+                    f"<div style='font-size:0.75rem; color:#6b7280; margin-bottom:6px;'><b>INC</b> sells 1 MWh DA (profits if DA &gt; RT); <b>DEC</b> buys 1 MWh DA (profits if RT &gt; DA). Auto-settles at RT · $0.50/MWh fee.</div>"
+                    f"{detail_table}</div></td></tr>"
+                )
+        return "".join(parts)
+
+    latest_html = _rows_for_dates(pending_dates[:2]) or "<tr><td colspan='7' class='muted'>No pending days yet.</td></tr>"
+    yesterday_html = _rows_for_dates(settled_dates[:1]) or "<tr><td colspan='7' class='muted'>First settled day arrives after MISO publishes Real-Time prices (starting with 2026-12-23 tomorrow morning).</td></tr>"
+
+    # Compact 1-row-per-day overview for All History
+    hist_parts: list[str] = []
+    for op_d in all_dates[:30]:
+        grp = clog[clog["operating_date"] == op_d]
+        settled = grp["actual_da"].notna().all() and grp["actual_rt"].notna().all()
+        cells: list[str] = []
+        for _, mw_c, sp_c, _, _ in model_specs:
+            if mw_c not in grp.columns:
+                cells.append("<td>—</td>")
+                continue
+            mw_a = grp[mw_c].to_numpy(dtype=float)
+            sp_a = grp[sp_c].to_numpy(dtype=float)
+            hrs = int((mw_a != 0).sum())
+            if settled:
+                act_n = float(np.sum(mw_a * (grp["actual_da"] - grp["actual_rt"]).to_numpy(dtype=float) - np.abs(mw_a) * FEE_PER_MWH))
+                cls = "pos" if act_n >= 0 else "neg"
+                cells.append(f"<td class='{cls}'>${act_n:+,.2f} <span class='muted' style='font-weight:400;'>({hrs}h)</span></td>")
+            else:
+                exp_n = float(np.sum(mw_a * sp_a - np.abs(mw_a) * FEE_PER_MWH))
+                cells.append(f"<td class='mono'>est ${exp_n:,.2f} <span class='muted'>({hrs}h)</span></td>")
+        hist_parts.append(
+            f"<tr><td class='mono'><b>{op_d}</b></td><td>{'Settled' if settled else 'Pending'}</td>{''.join(cells)}</tr>"
+        )
+    history_html = "".join(hist_parts) or "<tr><td colspan='5'>No history yet.</td></tr>"
+    return latest_html, yesterday_html, history_html
 
 
 def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) -> Path:
@@ -391,7 +420,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         if "bid_side" in fc.columns:
             inc_count = int((fc["bid_side"] == "INC").sum())
 
-    ledger_rows_html = _build_ledger_rows(reports_dir)
+    ledger_latest_html, ledger_yd_html, ledger_hist_html = _build_ledger_rows(reports_dir)
     yd_tile_html, yd_modal_html, _ = _build_yesterday_modal(reports_dir)
 
     # Build compact alerts & headlines HTML
@@ -749,6 +778,16 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     .tag-buy {{ color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 0.76rem; }}
     .btn-link {{ color: #60a5fa; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; text-decoration: none; white-space: nowrap; }}
     .btn-link:hover {{ text-decoration: underline; }}
+    .tabs {{ display: flex; gap: 6px; margin-bottom: 10px; border-bottom: 1px solid #1e2430; padding-bottom: 8px; flex-wrap: wrap; }}
+    .tab-btn {{
+      background: #0d1118; color: #9ca3af; border: 1px solid #232a36; border-radius: 3px;
+      padding: 5px 11px; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace;
+      cursor: pointer; transition: all 0.12s ease;
+    }}
+    .tab-btn:hover {{ color: #e5e7eb; border-color: #3b82f6; }}
+    .tab-btn.active {{ background: #1e293b; color: #f3f4f6; border-color: #3b82f6; }}
+    .tab-panel {{ display: none; }}
+    .tab-panel.active {{ display: block; }}
     .scroll-x {{ overflow-x: auto; }}
     details.drawer > summary {{
       cursor: pointer; font-weight: 600; font-size: 0.78rem; color: #60a5fa;
@@ -864,15 +903,38 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
 
     <div class="card">
-      <h3>Paper-Trade Profit &amp; Loss (Click any row to inspect hourly bids &amp; rationale)</h3>
-      <div class="meta" style="margin-bottom: 10px;">
-        Three rows per day for clean comparison · 1 MW INC/DEC bids · $0.50/MWh fee included
+      <h3>Paper-Trade Profit &amp; Loss</h3>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-latest', this)">Active / Pending</button>
+        <button class="tab-btn" onclick="switchTab('tab-yd', this)">Yesterday (Settled)</button>
+        <button class="tab-btn" onclick="switchTab('tab-hist', this)">All History (1 Row/Day)</button>
       </div>
-      <div class="scroll-x">
-        <table>
-          <thead><tr><th>Date</th><th>Model</th><th>Status</th><th>Bids</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th><th>Details</th></tr></thead>
-          <tbody>{ledger_rows_html}</tbody>
-        </table>
+      <div class="tab-panel active" id="tab-latest">
+        <div class="meta" style="margin-bottom: 8px;">Upcoming locked-in bids (click any row to inspect hours &amp; rationale) · 1 MW INC/DEC · $0.50/MWh fee</div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>Date</th><th>Model</th><th>Status</th><th>Bids</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th><th>Details</th></tr></thead>
+            <tbody>{ledger_latest_html}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-yd">
+        <div class="meta" style="margin-bottom: 8px;">Most recent settled operating day (click any row for outcome breakdown)</div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>Date</th><th>Model</th><th>Status</th><th>Bids</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th><th>Details</th></tr></thead>
+            <tbody>{ledger_yd_html}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-hist">
+        <div class="meta" style="margin-bottom: 8px;">Compact daily summary (up to 30 days) — net P&amp;L after $0.50/MWh fee</div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>Date</th><th>Status</th><th>Model A</th><th>Model D</th><th>Ensemble</th></tr></thead>
+            <tbody>{ledger_hist_html}</tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -943,6 +1005,13 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     </div>
   </div>
   <script>
+    function switchTab(id, btn) {{
+      document.querySelectorAll('.tab-panel').forEach(function(p) {{ p.classList.remove('active'); }});
+      document.querySelectorAll('.tab-btn').forEach(function(b) {{ b.classList.remove('active'); }});
+      var panel = document.getElementById(id);
+      if (panel) panel.classList.add('active');
+      if (btn) btn.classList.add('active');
+    }}
     function openModal(id) {{
       var el = document.getElementById(id);
       if (!el) return;
