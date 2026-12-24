@@ -1091,6 +1091,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <span>HH GAS: <b style="color:#e5e7eb;">{latest_gas_str}</b></span>
       <span>DA CUTOFF: <b style="color:#e5e7eb;">09:30 CT</b></span>
       <a href="./models.html" style="color:#60a5fa; text-decoration:none; margin-left:auto; font-weight:600;">Model Guide &amp; Math ▸</a>
+      <a href="./models.html#evolution" style="color:#9ca3af; text-decoration:none; font-weight:500;">Changelog ▸</a>
     </div>
     {brief_html}
     <div class="kpis">

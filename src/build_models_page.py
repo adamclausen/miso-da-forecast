@@ -267,6 +267,7 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
         <a href="#compare">5. A vs D vs Ensemble</a>
         <a href="#metrics">6. Risk Metrics &amp; Tested Ideas</a>
         <a href="#glossary">7. Math Glossary</a>
+        <a href="#evolution">8. Evolution Log</a>
       </div>
       <div style="display:flex; gap:6px;">
         <button class="mini-btn" onclick="toggleAllMath(true)">Expand all math</button>
@@ -517,6 +518,82 @@ Calmar = total_PnL / |MaxDD|</code>
           <tr><td><b>Residual / Differencing</b></td><td>Forecasting day-over-day <i>changes</i> (<code>Δy</code>) instead of raw price levels.</td><td><a class="term" href="https://otexts.com/fpp3/stationarity.html" target="_blank" rel="noopener">OTexts: Differencing ↗</a></td></tr>
         </tbody>
       </table>
+    </section>
+
+    <!-- 8. MODEL EVOLUTION LOG -->
+    <section class="card" id="evolution">
+      <h2>8. Model Evolution &amp; Gains Log (Dec 2026)</h2>
+      <div class="plain-box">
+        <div class="plain-tag">Why We Keep This Log</div>
+        Every change promoted to the live desk has to beat the previous baseline out-of-sample (540 unseen days, leak-free cutoff). Here's the exact timeline of what we changed, where our gains actually came from, and what we tested and dropped.
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Iteration</th><th>Change Made</th><th>Measured Impact (OOS)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono"><b>v1</b></td>
+              <td><b>Base DA + Spread Models (`Model A`)</b><br><span class="muted">Residual LMP curve (<code>comp_resid</code>) + quantile <code>p50</code> + symmetric tail classifier</span></td>
+              <td>DA MAE <b>$14.76 → $10.32</b> · <code>+$31,720</code> flat (Sharpe 1.83, DD &minus;$7,018) vs. Always INC <code>+$22,338</code></td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v2</b></td>
+              <td><b>Added Selective <code>DEC</code> (`&lt; −$5.00`)</b><br><span class="muted">Allows flipping long DA when calm spread is strongly negative</span></td>
+              <td>Cut MaxDD <b>34%</b> (<code>−$10,574 → −$7,018</code>) · drove <code>+$12.8K</code> swing on Jan 24, 2026</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v3</b></td>
+              <td><b>Added `Model D` (Solar + Outages)</b><br><span class="muted">+11 MISO <code>MOM</code> solar &amp; planned/forced/unplanned/derated outage features</span></td>
+              <td>Flat P&amp;L <b>+$31.7K → +$36.2K</b> · Sharpe <b>1.83 → 2.02</b> · AUC 0.834</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v4</b></td>
+              <td><b>Replaced `ABCD` with `Ensemble (AD)` (50/50)</b><br><span class="muted">Dropped noisy <code>B_wind_netload</code> &amp; <code>C_gas_heatrate</code> sub-models</span></td>
+              <td>Flat P&amp;L <b>+$27.1K → +$35.7K</b> · Sharpe <b>1.52 → 2.03</b> · MaxDD <b>&minus;35%</b> (<code>−$10.9K → −$7.0K</code>)</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v5</b></td>
+              <td><b>Added `D−2` Vol-Tiered Sizing (`0.5–1.5 MW`)</b><br><span class="muted"><code>clip(σ_D−2 / $20, 0.50, 1.50)</code> on Ensemble (AD) only</span></td>
+              <td>Flat P&amp;L <b>+$35.7K → +$52.5K</b> (+47%) · Sharpe <b>2.03 → 2.26</b> · less avg MW (0.66 vs 0.70)</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v6</b></td>
+              <td><b>Upgraded to Dynamic Vol-Fee (`$0.50–$5.00/MWh`)</b><br><span class="muted">Conservative RSG/uplift proxy tied to <code>D−2</code> volatility</span></td>
+              <td>Tripled fee drag (<code>$4.3K → $12.3K</code>) · honest Ensemble AD baseline: <b>+$44,488</b> (1.94 Shrp, DD &minus;$8,217)</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v7</b></td>
+              <td><b>Added NNG Critical Notices / OFOs + Risk Brief</b><br><span class="muted">Free FERC-mandated JSON API fed into Gemini daily risk brief</span></td>
+              <td>Real-time MN pipeline/Carlton OFO visibility · zero ML overfitting risk</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v8</b></td>
+              <td><b>Added `3-Hub Equal` Benchmark (`MINN + IL + IN`)</b><br><span class="muted">Dropped <code>LOUISIANA</code> (+$706) &amp; <code>MICHIGAN</code> (+$13.6K); fixed D+1 NaN bug &amp; deduplicated MISO ingest</span></td>
+              <td><b>+$33,716</b> (1.65 Shrp, DD <b>&minus;$7,690</b> vs. MINN &minus;$8,217) · live diversified sleeve</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>v9</b></td>
+              <td><b>Added `−$5,000` Drawdown Brake (`0.5×` size)</b><br><span class="muted">Validated via 10,000-trial Block-Bootstrap Monte Carlo (kept offline)</span></td>
+              <td>Cuts <code>P(DD &lt; −$10K)</code> <b>24% → 10%</b> · worst 5% 18-mo DD <b>−$16.6K → −$11.9K</b> (−28%)</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><b>Ops</b></td>
+              <td><b>Cron moved to off-peak `12:17 UTC` (`6:17 AM CST`)</b><br><span class="muted">Beat GitHub Actions top-of-the-hour schedule queue</span></td>
+              <td>3+ hr buffer before MISO's 9:30 AM CT Day-Ahead bid cutoff</td>
+              <td><span class="badge b-inc" style="font-size:0.68rem;">LIVE</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <footer>
