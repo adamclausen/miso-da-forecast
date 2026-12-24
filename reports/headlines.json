@@ -1,11 +1,11 @@
 {
-  "fetched_at_utc": "2026-12-24 01:29 UTC",
+  "fetched_at_utc": "2026-12-24 13:35 UTC",
   "alerts": [
     {
-      "severity": "Severe",
-      "event": "Winter Storm Warning",
-      "headline": "Winter Storm Warning issued December 23 at 11:55AM CST until December 24 at 9:00AM CST by NWS Twin Cities/Chanhassen MN",
-      "url": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ec8d8956aa8358f72594291d917d9ccae61ad850.005.1"
+      "severity": "Moderate",
+      "event": "Winter Weather Advisory",
+      "headline": "Winter Weather Advisory issued December 24 at 5:50AM CST until December 24 at 12:00PM CST by NWS Twin Cities/Chanhassen MN",
+      "url": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.daabb9d09ad139b27e6c243489bdeea2153d585d.002.2"
     }
   ],
   "headlines": [
@@ -35,9 +35,9 @@
     },
     {
       "category": "MISO Grid",
-      "title": "FERC Rejects Rehearing Requests on Complaints Against MISO PRA Fix - RTO Insider",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPWmNIcFdveXZsbVBWZlNQQW4wWXhtd19ueWJEbFBOVGtXRUVYWjM1VjQ4MlZ2Nk45ZXFranRiTlN1bFFHSlpYWlpzMGs0SjlwWFlGTmdaZDdvUmZ5MU1HSnBiMWxpRU9oRXcxVlpNdjV6TzdqYXN0R3FiQVN0SGJKN3AtWGxSSjRpRWVMYXRuZE5KS2U3?oc=5",
-      "published": "Sun, 20 Dec 2026 18:39"
+      "title": "MISO Asks FERC to Toss Invenergy Complaint Seeking HVDC Accreditation - RTO Insider",
+      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOWDdiU0VONjN0MERNbGEzUFF3TDVpYjJLdjJsRFlrcGlOSy0zdGVsSURyOXhIWHAyRklwWkMyMjVXeEhDbUNlQ19CQXNvMzIxSFZoeW9DUGRFRlJqYnhLNUlEOWE0YTRqLThlaU5mZkVGSjZJOUx6VzVkUjFKNmEtMzFKNlVfaTVBazY5NVZES1dFTmdaekhhSFBfRGVtVFZ3WlV4YXBWSDFfUQ?oc=5",
+      "published": "Wed, 23 Dec 2026 21:21"
     },
     {
       "category": "MISO Grid",
@@ -53,15 +53,15 @@
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "US Natural Gas Falls on Warmer Outlook, Growing Storage Surplus - EnergyNow.com",
-      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPdkwwbHRfd1d6NDM3UmZQOEt5Tm5JYVVlNmg1TXFRX2NaOG9OTlR6YlQ3cHNKSnFkbkZMVzA2SWFtZ0hmaWxGcjFwMFhVZGpBdzY3T2ZBb2NjU2NEQnVwTy1oSVZ0RkFnR2FmTFR4Tlh5cmxSQjFwcGZCLVE2QW9JVGtmSzlqSFZyRjljbmMwT0I4N29YLU5KQQ?oc=5",
-      "published": "Wed, 23 Dec 2026 22:10"
+      "title": "Apollo, Blackstone and KKR vie for Shell Stake in LNG Canada, Sources Say - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQNWZ4bkRwdk81X2ROTE5ZRlFIcFM1Nm9ISENzOUtKc2FzYTZNeU9Ec2VqczZSUWRRMXdVekI4WVdNQVoyc0pYRkExMUpwS0M1d2NDSWFrSHpEVDdBZUhhSF9LdW90dFZtVVY5RkpkRHdDd083ZmpWcWxWOWhBbkpVcnlpU1liOVFBMUlkSUtodTB4cDJoNlZSa1JKSWFwaU1ob1JEQw?oc=5",
+      "published": "Wed, 23 Dec 2026 21:38"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Natural gas storage dips below forecast, signals rising demand - Investing.com",
-      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNcU1maFQ1ckpmNktXVEwzc2c2UFpDQ3EtZnMyTVVuWEtCdG80QTVURXl4LWFldUU4RS1MaDBPODZGQUpTVnpHUFdZS1hxdXRycktjWTNCMjJrblhNaWRpRTRaV3VmNTNhV1pqbV9wamd4WkRGWlZmY25LQzBlZlVJUzl0Ums0bUdkNkctODhWZ242c2w5WHFBOTRHdjViQVpqSVNHMFBZcElEREloSmZHU3BCYnhrQlFGc1pKa09fUXh4M3c?oc=5",
-      "published": "Wed, 23 Dec 2026 17:06"
+      "title": "EU natural gas storage levels are the lowest since 2012 - U.S. Energy Information Administration (EIA) (.gov)",
+      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFA3blJQZWU4VDY5Tk1vOEtyQnVxbndwcjRUcTNNU3Rfdndid3hLaDl6QTh3TWE1clZIcDhkTm1hRy03b3Z5dk1WbW5MdWtGbmVRbXJZTXZ2V0F3LTMxWGEyZW4ybw?oc=5",
+      "published": "Mon, 21 Dec 2026 15:31"
     }
   ]
 }

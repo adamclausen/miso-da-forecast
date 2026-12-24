@@ -1,6 +1,6 @@
 {
-  "level": "RED",
-  "source": "gemini-3.5-flash",
-  "summary": "A severe winter storm warning is active through Christmas Eve morning across the Minneapolis area, driving elevated heating demand and weather-related operational risks. Sudden real-time price spikes from forced generator outages or transmission disruptions pose significant tail risk to Day-Ahead INC positions.",
-  "generated_at_utc": "2026-12-24 01:29 UTC"
+  "level": "GREEN",
+  "source": "gemini-3.6-flash",
+  "summary": "Winter Weather Advisories expire by midday December 24, leaving Christmas Day with low holiday load profiles and minimal weather-driven demand stress. Federal orders keeping local coal capacity online further mitigate Real-Time price spike risks for INC positions.",
+  "generated_at_utc": "2026-12-24 13:36 UTC"
 }

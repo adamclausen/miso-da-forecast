@@ -1,28 +1,28 @@
 {
   "model_a": {
     "name": "Model A (Base)",
-    "settled_days": 0,
-    "net_pnl": 0.0,
-    "active_hrs_latest": 15,
-    "exp_latest": 55.93,
-    "win_rate": null
+    "settled_days": 1,
+    "net_pnl": 47.73,
+    "active_hrs_latest": 6,
+    "exp_latest": 14.76,
+    "win_rate": 0.8
   },
   "model_d": {
     "name": "Model D (Solar+Outages)",
-    "settled_days": 0,
-    "net_pnl": 0.0,
-    "active_hrs_latest": 5,
-    "exp_latest": 15.74,
-    "win_rate": null
+    "settled_days": 1,
+    "net_pnl": 22.6,
+    "active_hrs_latest": 14,
+    "exp_latest": 49.9,
+    "win_rate": 1.0
   },
   "challenger": {
     "name": "Ensemble (ABCD)",
-    "settled_days": 0,
-    "net_pnl": 0.0,
-    "active_hrs_latest": 12,
-    "exp_latest": 35.83,
-    "win_rate": null
+    "settled_days": 1,
+    "net_pnl": 47.55,
+    "active_hrs_latest": 10,
+    "exp_latest": 23.91,
+    "win_rate": 0.917
   },
-  "latest_date": "2026-12-23",
-  "leader": "Pending live settlement"
+  "latest_date": "2026-12-25",
+  "leader": "Model A (Base)"
 }
