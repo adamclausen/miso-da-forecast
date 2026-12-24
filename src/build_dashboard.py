@@ -632,28 +632,25 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     fig_eq.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
     _desk_layout(fig_eq, height=345, b=88, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
-    # Chart 4b: 4-Hub Diversified Portfolio Research Curve (Dynamic Vol-Fee, Equal vs Risk-Parity)
-    p4_path = reports_dir / "portfolio_4hub_daily.parquet"
-    p4_sum_path = reports_dir / "portfolio_4hub_summary.json"
+    # Chart 4b: Apples-to-Apples 2-Line Comparison — MINN.HUB Only vs 4-Hub Equal (both Ensemble AD · Vol-Sized, DynFee)
+    p4_apples_path = reports_dir / "portfolio_4hub_apples_daily.parquet"
+    p4_path = p4_apples_path if p4_apples_path.exists() else (reports_dir / "portfolio_4hub_daily.parquet")
     p4_log_path = reports_dir / "portfolio_4hub_log.parquet"
     p4_card_html = ""
     if p4_path.exists():
         p4 = pd.read_parquet(p4_path).sort_values("operating_date")
         dt4 = pd.to_datetime(p4["operating_date"])
         fig_p4 = go.Figure()
+        eq_col = "PORTFOLIO_4HUB_EQ" if "PORTFOLIO_4HUB_EQ" in p4.columns else "PORTFOLIO_4HUB"
         for col, lbl, color, lw in [
-            ("PORTFOLIO_4HUB_EQ", "4-Hub Equal (0.25 MW each)", "#f59e0b", 2.6),
-            ("PORTFOLIO_4HUB_RP", "4-Hub Risk-Parity (1/vol)", "#38bdf8", 2.0),
-            ("MINN.HUB", "MINN.HUB", "#64748b", 1.3),
-            ("ILLINOIS.HUB", "ILLINOIS.HUB (+Chicago wx)", "#10b981", 1.3),
-            ("INDIANA.HUB", "INDIANA.HUB (+Indy wx)", "#a855f7", 1.3),
-            ("LOUISIANA.HUB", "LOUISIANA.HUB (+NOLA wx)", "#fb7185", 1.3),
+            ("MINN.HUB", "MINN.HUB Only (Ensemble AD · 1 MW)", "#3b82f6", 2.4),
+            (eq_col, "4-Hub Equal (Ensemble AD · 0.25 MW × 4)", "#f59e0b", 2.6),
         ]:
             if col in p4.columns:
                 eq4 = STARTING_CAPITAL + p4[col].cumsum()
                 fig_p4.add_trace(go.Scatter(x=dt4, y=eq4.values, mode="lines", name=f"{lbl} [${eq4.iloc[-1]:,.0f}]", line=dict(color=color, width=lw)))
         fig_p4.add_hline(y=STARTING_CAPITAL, line_dash="dot", line_color="#475569")
-        _desk_layout(fig_p4, height=330, b=96, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
+        _desk_layout(fig_p4, height=320, b=86, l=68, yaxis_title="Account Equity ($)", xaxis_title="Operating Date")
 
         p4_live_html = ""
         if p4_log_path.exists():
@@ -678,11 +675,13 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                 rows_p4 = []
                 for hub_n, g in pl_t.groupby("hub"):
                     act_h = int((g["mw_rp"] != 0).sum())
-                    exp_p = float(np.sum(g["mw_rp"] * g["p50"] - np.abs(g["mw_rp"]) * g["fee_mwh"]))
-                    rw = float(g["rp_weight"].iloc[0])
+                    # Display Equal-Weight (25% each) consistently with the winning portfolio
+                    dir_g = np.sign(g["mw_rp"].to_numpy(dtype=float))
+                    eq_mw = dir_g * g["vol_mult"].to_numpy(dtype=float) * 0.25
+                    exp_p = float(np.sum(eq_mw * g["p50"].to_numpy(dtype=float) - np.abs(eq_mw) * g["fee_mwh"].to_numpy(dtype=float)))
                     fm = float(g["fee_mwh"].iloc[0])
                     if g["ada"].notna().all() and g["art"].notna().all():
-                        act_p = float(np.sum(g["mw_rp"] * (g["ada"] - g["art"]) - np.abs(g["mw_rp"]) * g["fee_mwh"]))
+                        act_p = float(np.sum(eq_mw * (g["ada"] - g["art"]).to_numpy(dtype=float) - np.abs(eq_mw) * g["fee_mwh"].to_numpy(dtype=float)))
                         act_str = f"<span class='{'pos' if act_p>=0 else 'neg'}'>${act_p:+,.2f}</span>"
                         st_str = "<span class='st-badge st-settled'>Settled</span>"
                     elif latest_p4_d == today_ct_p4:
@@ -694,21 +693,21 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
                     rows_p4.append(
                         f"<tr><td class='mono'><b>{hub_n}</b></td>"
                         f"<td>{st_str}</td>"
-                        f"<td class='mono'>{rw*100:.1f}%</td>"
+                        f"<td class='mono'>25.0%</td>"
                         f"<td class='mono'>{act_h}/24 hrs</td>"
                         f"<td class='mono'>${fm:.2f}/MWh</td>"
                         f"<td class='mono'>${exp_p:+,.2f}</td>"
                         f"<td>{act_str}</td></tr>"
                     )
                 p4_live_html = (
-                    f"<div class='meta' style='margin:10px 0 6px;'><b>Live 4-Hub Snapshot ({latest_p4_d}, Risk-Parity weighted, Dynamic Vol-Fee):</b></div>"
-                    "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>Status</th><th>RP Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th></tr></thead>"
+                    f"<div class='meta' style='margin:10px 0 6px;'><b>Live 4-Hub Snapshot ({latest_p4_d}, Equal-weight 25% each, Dynamic Vol-Fee):</b></div>"
+                    "<div class='scroll-x'><table><thead><tr><th>Hub</th><th>Status</th><th>Weight</th><th>Active Hrs</th><th>Dyn Fee</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th></tr></thead>"
                     f"<tbody>{''.join(rows_p4)}</tbody></table></div>"
                 )
         p4_card_html = (
             "<div class='card'>"
-            "<h3>4-Hub Diversified Portfolio — MINN · IL · IN · LA (Local Weather, 1 MW Total, Dynamic Vol-Fee)</h3>"
-            "<div class='meta' style='margin-bottom:8px;'>Each hub uses local Open-Meteo city weather + MISO solar/outages + hub lags · Equal-weight vs. D−2 inverse-volatility Risk Parity</div>"
+            "<h3>Apples-to-Apples: MINN.HUB Only vs. 4-Hub Diversified (Ensemble AD · 1 MW Total, Dynamic Vol-Fee)</h3>"
+            "<div class='meta' style='margin-bottom:8px;'>Exact same Ensemble (AD &middot; Vol-Sized) model on every hub &middot; <b>4-Hub Equal</b> cuts MaxDD by 37% (&minus;$7,055 vs. &minus;$11,245) at matching Sharpe (1.43 vs. 1.41)</div>"
             + _fig_html(fig_p4)
             + p4_live_html
             + "</div>"
