@@ -48,6 +48,10 @@ def fetch_henry_hub(start: date, out_path: Path = GAS_OUT_PATH) -> pd.DataFrame:
     df = df.dropna(subset=["gas_date", "hh_price"])
     df = df[df["gas_date"] >= (start - timedelta(days=30))].sort_values("gas_date").reset_index(drop=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    if out_path.exists():
+        existing = pd.read_parquet(out_path)
+        existing["gas_date"] = pd.to_datetime(existing["gas_date"]).dt.date
+        df = pd.concat([existing, df], ignore_index=True).drop_duplicates(subset=["gas_date"], keep="last").sort_values("gas_date").reset_index(drop=True)
     df.to_parquet(out_path, index=False)
     logger.info("Saved Henry Hub gas: %s | rows=%d | %s -> %s", out_path, len(df), df["gas_date"].min(), df["gas_date"].max())
     return df

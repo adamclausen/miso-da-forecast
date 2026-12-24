@@ -23,12 +23,13 @@ HEADLINES_PATH = Path("reports/headlines.json")
 CHAL_SUM_PATH = Path("reports/challenger_summary.json")
 OUT_PATH = Path("reports/risk_brief.json")
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 logger = logging.getLogger(__name__)
 
 
-def _fallback_brief(news: dict, chal: dict) -> dict:
+def _fallback_brief(news: dict, chal: dict, reason: str | None = None) -> dict:
     alerts = news.get("alerts", [])
     headlines = news.get("headlines", [])
     a_hrs = chal.get("model_a", {}).get("active_hrs_latest", 0)
@@ -53,10 +54,11 @@ def _fallback_brief(news: dict, chal: dict) -> dict:
             f"No severe regional alerts flagged for {latest_d}. "
             f"Model A proposes {a_hrs} INC hrs and Challenger proposes {c_hrs} INC hrs under normal risk conditions."
         )
-    return {"level": level, "source": "rule-based (add GEMINI_API_KEY secret for AI brief)", "summary": summary}
+    src = f"rule-based ({reason})" if reason else "rule-based (add GEMINI_API_KEY secret for AI brief)"
+    return {"level": level, "source": src, "summary": summary}
 
 
-def _call_gemini(api_key: str, news: dict, chal: dict) -> dict | None:
+def _call_gemini(api_key: str, news: dict, chal: dict) -> tuple[dict | None, str | None]:
     alerts_txt = "\n".join(f"- [{a.get('severity')}] {a.get('headline')}" for a in news.get("alerts", [])) or "None"
     hl_txt = "\n".join(f"- [{h.get('category')}] {h.get('title')}" for h in news.get("headlines", [])) or "None"
     prompt = (
@@ -69,26 +71,33 @@ def _call_gemini(api_key: str, news: dict, chal: dict) -> dict | None:
         f"Challenger INC hrs: {chal.get('challenger', {}).get('active_hrs_latest')}\n"
         f"NWS Alerts:\n{alerts_txt}\n\nHeadlines:\n{hl_txt}"
     )
-    try:
-        r = requests.post(
-            GEMINI_URL,
-            params={"key": api_key},
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
-            },
-            timeout=25,
-        )
-        r.raise_for_status()
-        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(text)
-        level = str(parsed.get("level", "AMBER")).upper()
-        if level not in ("GREEN", "AMBER", "RED"):
-            level = "AMBER"
-        return {"level": level, "source": "gemini-2.5-flash", "summary": str(parsed.get("summary", "")).strip()}
-    except Exception as exc:
-        logger.warning("Gemini API brief failed, using fallback: %s", exc)
-        return None
+    last_err = None
+    for model_name in GEMINI_MODELS:
+        try:
+            url = f"{GEMINI_BASE}/{model_name}:generateContent"
+            r = requests.post(
+                url,
+                params={"key": api_key},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+                },
+                timeout=25,
+            )
+            if r.status_code != 200:
+                last_err = f"{model_name} HTTP {r.status_code}"
+                logger.warning("Gemini %s failed: HTTP %d %s", model_name, r.status_code, r.text[:200])
+                continue
+            text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(text)
+            level = str(parsed.get("level", "AMBER")).upper()
+            if level not in ("GREEN", "AMBER", "RED"):
+                level = "AMBER"
+            return {"level": level, "source": model_name, "summary": str(parsed.get("summary", "")).strip()}, None
+        except Exception as exc:
+            last_err = f"{model_name} {type(exc).__name__}"
+            logger.warning("Gemini %s error: %s", model_name, exc)
+    return None, last_err
 
 
 def generate_risk_brief() -> dict:
@@ -96,9 +105,12 @@ def generate_risk_brief() -> dict:
     chal = json.loads(CHAL_SUM_PATH.read_text()) if CHAL_SUM_PATH.exists() else {}
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    result = _call_gemini(api_key, news, chal) if api_key else None
+    result = None
+    err = None
+    if api_key:
+        result, err = _call_gemini(api_key, news, chal)
     if result is None:
-        result = _fallback_brief(news, chal)
+        result = _fallback_brief(news, chal, reason=err)
 
     result["generated_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
