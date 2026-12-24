@@ -1,0 +1,65 @@
+{
+  "name": "GFS vs ECMWF Weather Spread \u2014 Best: Overlay: Skip if temp_spread>p95",
+  "status": "rejected",
+  "net_pnl": 33986.0,
+  "sharpe": 2.11,
+  "max_dd": -6291.0,
+  "notes": "Spike hrs temp_spread=1.45 vs normal=0.90, wind_spread=4.24 vs normal=4.09. AUC base=0.835 vs +WxSpread=0.855. vs Champion $+44,488 (Sharpe 1.94, DD $-8,217, exJan26 $+12,472).",
+  "variants": [
+    {
+      "name": "Champion: Ensemble (AD \u00b7 Vol-Sized)",
+      "net_pnl": 44488.0,
+      "sharpe": 1.94,
+      "max_dd": -8217.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 12472.0,
+      "ex_sep17": 48569.0
+    },
+    {
+      "name": "Overlay: Halve if temp_spread>p95",
+      "net_pnl": 39237.0,
+      "sharpe": 2.04,
+      "max_dd": -7254.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 13286.0,
+      "ex_sep17": 43318.0
+    },
+    {
+      "name": "Overlay: Halve if wind_spread>p95",
+      "net_pnl": 43266.0,
+      "sharpe": 1.91,
+      "max_dd": -8554.0,
+      "win_rate": 65.9,
+      "active_hrs": 9133,
+      "dec_hrs": 175,
+      "ex_jan26": 11272.0,
+      "ex_sep17": 47347.0
+    },
+    {
+      "name": "Overlay: Skip if temp_spread>p95",
+      "net_pnl": 33986.0,
+      "sharpe": 2.11,
+      "max_dd": -6291.0,
+      "win_rate": 65.2,
+      "active_hrs": 8597,
+      "dec_hrs": 161,
+      "ex_jan26": 14100.0,
+      "ex_sep17": 38068.0
+    },
+    {
+      "name": "ML Retrain: AD + 4 WxSpread cols",
+      "net_pnl": 38544.0,
+      "sharpe": 1.78,
+      "max_dd": -8625.0,
+      "win_rate": 66.0,
+      "active_hrs": 9117,
+      "dec_hrs": 152,
+      "ex_jan26": 12708.0,
+      "ex_sep17": 39653.0
+    }
+  ]
+}
