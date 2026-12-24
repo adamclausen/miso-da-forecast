@@ -134,6 +134,36 @@ def _dynamic_fee_mwh(l2std: float | None) -> float:
     return round(float(np.clip(0.50 + 0.04 * max(0.0, l2std - 15.0), 0.50, 5.00)), 2)
 
 
+def _ensemble_dd_brake_mult(threshold: float = -5000.0) -> float:
+    """Return 0.5x if settled live Ensemble (AD) cumulative P&L sits below peak by > |threshold|, else 1.0x."""
+    if not CHAL_LOG_PATH.exists():
+        return 1.0
+    da_p = Path("data/raw/miso/da_hourly_lmp.parquet")
+    rt_p = Path("data/raw/miso/rt_hourly_lmp.parquet")
+    if not (da_p.exists() and rt_p.exists()):
+        return 1.0
+    cl = pd.read_parquet(CHAL_LOG_PATH)
+    if cl.empty or "ens_mw" not in cl.columns:
+        return 1.0
+    cl["interval_start_utc"] = pd.to_datetime(cl["interval_start_utc"], utc=True)
+    da = pd.read_parquet(da_p)
+    da["interval_start_utc"] = pd.to_datetime(da["Interval Start"], utc=True)
+    rt = pd.read_parquet(rt_p)
+    rt["interval_start_utc"] = pd.to_datetime(rt["Interval Start"], utc=True)
+    mg = cl.merge(da[["interval_start_utc", "LMP"]].rename(columns={"LMP": "ada"}).drop_duplicates("interval_start_utc", keep="last"), on="interval_start_utc", how="left")
+    mg = mg.merge(rt[["interval_start_utc", "LMP"]].rename(columns={"LMP": "art"}).drop_duplicates("interval_start_utc", keep="last"), on="interval_start_utc", how="left")
+    settled = mg.dropna(subset=["ada", "art"])
+    if settled.empty:
+        return 1.0
+    fees = settled["fee_mwh"].fillna(FEE_PER_MWH).to_numpy(dtype=float) if "fee_mwh" in settled.columns else np.full(len(settled), FEE_PER_MWH)
+    mw = settled["ens_mw"].to_numpy(dtype=float)
+    net = mw * (settled["ada"] - settled["art"]).to_numpy(dtype=float) - np.abs(mw) * fees
+    daily = pd.Series(net).groupby(settled["operating_date"].values).sum().sort_index()
+    eq = daily.cumsum()
+    dd = float(eq.iloc[-1] - max(0.0, float(eq.max())))
+    return 0.5 if dd < threshold else 1.0
+
+
 def _compute_d2_spread_std(target_date: date) -> tuple[float | None, float]:
     """Return (d_minus_2_spread_std, vol_multiplier) using strictly D-2 realized DA-RT."""
     d2 = target_date - timedelta(days=2)
@@ -229,8 +259,9 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             ens_sp = sp_a.copy()
         l2std, vol_mult = _compute_d2_spread_std(target_date)
         fee_mwh = _dynamic_fee_mwh(l2std)
+        dd_brake = _ensemble_dd_brake_mult(-5000.0)
         ens_dir = np.where((ens_p50 > 2.0) & (ens_sp < 0.15), 1.0, np.where((ens_p50 < -5.0) & (ens_sp < 0.15), -1.0, 0.0))
-        ens_mw = np.round(ens_dir * vol_mult, 2)
+        ens_mw = np.round(ens_dir * vol_mult * dd_brake, 2)
         d_mw = np.where((p50_d > 2.0) & (sp_d < 0.15), 1.0, np.where((p50_d < -5.0) & (sp_d < 0.15), -1.0, 0.0))
         a_mw = np.where((p50_a > 2.0) & (sp_a < 0.15), 1.0, np.where((p50_a < -5.0) & (sp_a < 0.15), -1.0, 0.0))
 
@@ -250,6 +281,7 @@ def run_shadow_prediction(target_date: date | None = None) -> dict:
             "ens_spike_prob": np.round(ens_sp, 4),
             "ens_mw": ens_mw,
             "ens_vol_mult": vol_mult,
+            "ens_dd_brake": dd_brake,
             "ens_l2std": l2std if l2std is not None else np.nan,
             "fee_mwh": fee_mwh,
             "wf_north_mw": np.round(df_t["wf_north_mw"].to_numpy(dtype=float), 0),
