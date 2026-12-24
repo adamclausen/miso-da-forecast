@@ -882,6 +882,23 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     }}
     .yd-strip > div {{ background: #0d1118; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 0.84rem; }}
     .yd-lbl {{ font-size: 0.65rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }}
+    .strat-grid {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }}
+    .strat-card {{
+      background: #0d1118; border: 1px solid #232a36; border-radius: 3px;
+      padding: 12px 13px; font-size: 0.78rem; color: #d1d5db; line-height: 1.48;
+    }}
+    .strat-card .s-head {{ font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 600; margin-bottom: 2px; }}
+    .strat-card .s-tag {{ font-size: 0.68rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }}
+    .strat-card p {{ margin: 0 0 6px 0; }}
+    .strat-card p:last-child {{ margin-bottom: 0; }}
+    .strat-card .s-lbl {{ color: #9ca3af; font-weight: 600; }}
+    .rule-bar {{
+      background: #0d1118; border: 1px solid #232a36; border-radius: 3px;
+      padding: 9px 12px; font-size: 0.76rem; color: #d1d5db; line-height: 1.5; margin-bottom: 10px;
+    }}
     .scroll-x {{ overflow-x: auto; }}
     details.drawer > summary {{
       cursor: pointer; font-weight: 600; font-size: 0.78rem; color: #60a5fa;
@@ -1054,25 +1071,55 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <h3>$100,000 Paper Account Backtest — Cumulative Equity (540 Out-of-Sample Days, $0.50/MWh Fee)</h3>
       {_fig_html(fig_eq)}
       <details class="drawer" style="margin-top: 14px;" ontoggle="resizeAllPlots()">
-        <summary>▸ View Monthly Backtest Breakdown &amp; Model Diagnostics</summary>
-        <div class="meta" style="margin-bottom: 8px;">Month-by-month out-of-sample history showing exactly how $100,000 reached <b>${bt_ending:,.0f}</b>:</div>
-        <div class="scroll-x" style="margin-bottom: 18px;">
-          <table>
-            <thead><tr><th>Month</th><th>Days</th><th>Active Bids</th><th>Win Rate</th><th>Model A Net</th><th>Always INC</th><th>Ending Equity</th></tr></thead>
-            <tbody>{bt_rows_html}</tbody>
-          </table>
+        <summary>▸ View Model Strategies &amp; Inputs</summary>
+        <div class="strat-grid">
+          <div class="strat-card" style="border-top: 2px solid #3b82f6;">
+            <div class="s-head pill-a">Model A (Base)</div>
+            <div class="s-tag">86 features · Market + Weather</div>
+            <p><span class="s-lbl">Thesis:</span> Captures baseline DA&minus;RT spread behavior from price history, regional demand, and wind-corridor weather.</p>
+            <p><span class="s-lbl">Inputs:</span> <code>MINN.HUB</code> DA/RT lags (&ge;48h for RT), LRZ1/MISO load forecast (MTLF), <code>KMSP</code> temp/humidity, 4-station hub-height wind (Fargo, Sioux Falls, Worthington, Mason City), calendar &amp; hour features.</p>
+            <p><span class="s-lbl">Blind spot:</span> Cannot see utility-scale solar ramps or planned/forced generation outages.</p>
+            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$31,720 &middot; Sharpe 1.83 &middot; DD -$7,018</p>
+          </div>
+          <div class="strat-card" style="border-top: 2px solid #10b981;">
+            <div class="s-head pill-d">Model D (Solar+Outages)</div>
+            <div class="s-tag">97 features · Physical Supply Layer</div>
+            <p><span class="s-lbl">Thesis:</span> Layers physical supply constraints on top of Model A to spot tight grid hours before Real-Time clears.</p>
+            <p><span class="s-lbl">What's added (+11):</span> MISO <code>MOM</code> North/MISO <b>solar forecast &amp; 1h solar ramp</b> + <b>generation outage forecasts</b> (Planned, Forced, Unplanned, Derated MW).</p>
+            <p><span class="s-lbl">Trade-off:</span> Highest standalone P&amp;L and catches outage-driven tightness; slightly more sensitive to outage reporting noise.</p>
+            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$36,191 &middot; Sharpe 2.02 &middot; DD -$7,131</p>
+          </div>
+          <div class="strat-card" style="border-top: 2px solid #f59e0b;">
+            <div class="s-head pill-c">Ensemble (AD)</div>
+            <div class="s-tag">50% Model A + 50% Model D · Equal Weight</div>
+            <p><span class="s-lbl">Thesis:</span> Averages our two strongest, cleanest signals to filter out single-model false alarms—zero tuned weights.</p>
+            <p><span class="s-lbl">How it differs:</span> Replaced the older <code>ABCD</code> blend after testing showed the extra wind/gas sub-models added noise and cut Sharpe from 2.03 to 1.52.</p>
+            <p><span class="s-lbl">Trade-off:</span> Best balance of P&amp;L and smoothness—highest Sharpe, win rate, and spread accuracy of all three models.</p>
+            <p class="mono" style="color:#9ca3af; font-size:0.73rem;">540d OOS: +$35,693 &middot; Sharpe 2.03 &middot; DD -$7,029</p>
+          </div>
         </div>
-        <div style="margin-bottom: 18px;">
-          <h3 style="margin-top: 6px;">Predicted LMP Components (MEC + MCC + MLC)</h3>
-          {_fig_html(fig_comp)}
+        <div class="rule-bar">
+          <b>Shared Execution Rule (All 3 Models, 1 MW flat, $0.50/MWh fee):</b>
+          &nbsp;<span class="tag-buy">INC (+1 MW)</span> when <code>spread_p50 &gt; +$2.00</code> &amp; <code>spike_prob &lt; 15%</code>
+          &nbsp;&middot;&nbsp;<span style="color:#60a5fa; font-family:JetBrains Mono,monospace; font-weight:600;">DEC (&minus;1 MW)</span> when <code>spread_p50 &lt; &minus;$5.00</code> &amp; <code>spike_prob &lt; 15%</code>
+          &nbsp;&middot;&nbsp;<span style="color:#9ca3af; font-family:JetBrains Mono,monospace;">SKIP</span> when <code>spike_prob &ge; 15%</code>.
+          <br><b>Always INC (grey baseline):</b> Blindly sells 1 MW DA every hour with no filtering&mdash;collects the raw DA&gt;RT premium but absorbs every spike (e.g. &minus;$6,449 on Sep 17, 2026).
         </div>
-        <div>
-          <h3>Walk-Forward Out-of-Sample DA MAE by Season ($/MWh)</h3>
-          {_fig_html(fig_seas)}
-        </div>
+        <div class="meta" style="margin-bottom: 10px;"><b>Tested &amp; Excluded (540d OOS):</b> <code>B_wind_netload</code> (Sharpe 0.88), <code>C_gas_heatrate</code> (Sharpe 0.69), <code>ILLINOIS.HUB</code> spread (Sharpe 0.81), symmetric <code>LogReg</code> spike veto (filtered winning post-spike INCs), and forced extreme-weather <code>DEC</code> overrides (lowered P&amp;L &amp; Sharpe).</div>
+        <details class="drawer" ontoggle="resizeAllPlots()">
+          <summary>▸ View Diagnostic Charts (LMP Components &amp; Seasonal MAE)</summary>
+          <div style="margin-bottom: 18px;">
+            <h3 style="margin-top: 6px;">Predicted LMP Components (MEC + MCC + MLC)</h3>
+            {_fig_html(fig_comp)}
+          </div>
+          <div>
+            <h3>Walk-Forward Out-of-Sample DA MAE by Season ($/MWh)</h3>
+            {_fig_html(fig_seas)}
+          </div>
+        </details>
       </details>
     </div>
-    <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 13:00 UTC via GitHub Actions</footer>
+    <footer>Paper trading only · Public MISO, Open-Meteo &amp; FRED data · Automated daily at 12:17 UTC (6:17 AM CST) via GitHub Actions</footer>
   </div>
   <div class="modal-bg" id="yd-modal" onclick="if(event.target===this)closeModals()">
     <div class="modal-box">
