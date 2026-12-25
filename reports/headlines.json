@@ -1,13 +1,6 @@
 {
-  "fetched_at_utc": "2026-12-24 15:25 UTC",
-  "alerts": [
-    {
-      "severity": "Moderate",
-      "event": "Winter Weather Advisory",
-      "headline": "Winter Weather Advisory issued December 24 at 5:50AM CST until December 24 at 12:00PM CST by NWS Twin Cities/Chanhassen MN",
-      "url": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.daabb9d09ad139b27e6c243489bdeea2153d585d.002.2"
-    }
-  ],
+  "fetched_at_utc": "2026-12-25 13:30 UTC",
+  "alerts": [],
   "nng_notices": [
     {
       "notice_type": "Force Majeure",
@@ -55,25 +48,25 @@
       "category": "MISO Grid",
       "title": "MISO Asks FERC to Toss Invenergy Complaint Seeking HVDC Accreditation - RTO Insider",
       "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOWDdiU0VONjN0MERNbGEzUFF3TDVpYjJLdjJsRFlrcGlOSy0zdGVsSURyOXhIWHAyRklwWkMyMjVXeEhDbUNlQ19CQXNvMzIxSFZoeW9DUGRFRlJqYnhLNUlEOWE0YTRqLThlaU5mZkVGSjZJOUx6VzVkUjFKNmEtMzFKNlVfaTVBazY5NVZES1dFTmdaekhhSFBfRGVtVFZ3WlV4YXBWSDFfUQ?oc=5",
-      "published": "Wed, 23 Dec 2026 21:21"
+      "published": "Wed, 23 Dec 2026 21:22"
     },
     {
       "category": "MISO Grid",
-      "title": "FERC Backs $21.8B MISO Grid Project Plan - Law360",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQNXd0TWpzQnFFZUN3TmF4d1BrYTdQcjRCMjdCMTVERUMwdENfTTFmN3hERXB4YlVxS2RHaFpJLUE2SXZhT0xRWkR4bEotUFpEYmk3X2dSRlpNUUVZVWgwTXJvNVRIaEJVbGdudXNaNEtCUHRpU2hMUTdMdFJpVk9YdGEyaTFqZ9IBVkFVX3lxTE5VUDAtMlM3TnlyR3lOdmh2eXAxcThjeVR6TDhYb0x3UGluVWRrTC03dHpscnloXzNMU244T1pTOFMzRm4wVUlISnFDN01ZMHl2X2dYaUpR?oc=5",
-      "published": "Sat, 19 Dec 2026 02:59"
+      "title": "Electricity Monthly Update - U.S. Energy Information Administration (EIA) (.gov)",
+      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFB2X1dkZTAtOFY0Y2RmS2l0UGxOWFZKQ1RhN3JoZGtlTmFZSGl6cWVmZ1RqUlZuWDNpQ1piNjFQbEtjZkE2TlVCMzMyckxWdDl0UjFXa1BRek1lOGVpbEM3X052VC1ObjBybEhOSEZwUTdUVVkxbzdr?oc=5",
+      "published": "Tue, 22 Dec 2026 08:00"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Natural Gas Below $3.50 as Storage Surplus Widens to 227 Bcf - FXEmpire",
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNaHlHSlktUGw4YlJmT3NTd0RWU3lhSDRXamlfa2dxOFBmRXRSS0prNE1iRWdfemNiYlhVeTdrdkNObDd4d1p1M2lRdFBzb3FoTGlhWFFDdzhnTzNENHI4SU5rVVVSbnNxR0tpNFVsbjBEV1l3ZmJRbENpNS14ajJnWmc4SnBnWG5BNWV6ZWJYdXQ3Z2g0SnV2aGhzNktaYkNzblNxVGUwWElncU9tQmw0?oc=5",
-      "published": "Thu, 24 Dec 2026 14:39"
+      "title": "Canada\u2019s LNG Exports to Hit New Levels \u2013 Resource Works - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPMlNIWWJfMjhmMVh5eDhQQlBLWG4zcWhwR1dpZGVSQzhSN0tzVGpmdld0dno4RTRNb2pmU3Nxd01lQzdrVjZoczVZOHlYQW04WjI3VHY5REF2QjBla0N1d1FFbi12V2wzT0VoSjVRZVFnemJXYjhGMjNJdVNzMUozbWY2aTdpMFY1ME5N?oc=5",
+      "published": "Thu, 24 Dec 2026 16:00"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Apollo, Blackstone and KKR vie for Shell Stake in LNG Canada, Sources Say - EnergyNow.com",
-      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQNWZ4bkRwdk81X2ROTE5ZRlFIcFM1Nm9ISENzOUtKc2FzYTZNeU9Ec2VqczZSUWRRMXdVekI4WVdNQVoyc0pYRkExMUpwS0M1d2NDSWFrSHpEVDdBZUhhSF9LdW90dFZtVVY5RkpkRHdDd083ZmpWcWxWOWhBbkpVcnlpU1liOVFBMUlkSUtodTB4cDJoNlZSa1JKSWFwaU1ob1JEQw?oc=5",
-      "published": "Wed, 23 Dec 2026 21:38"
+      "title": "Top 5 news of 2026 - LNG Prime",
+      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9RWXBfOEhwS3FqeGFfaHg1bkRBakl1Sjh5SFpRN0NFLUZRWDhKSC1jYjJUS0FoZzlKUVFRR1lqRU9xM2Vxd1dfdXBYdDhYazNkUGFZX0QyZldrZ2ZiNWF4cVpXSTFLNW1GT0dXOV8tdGh2aEdFRFpZ?oc=5",
+      "published": "Fri, 25 Dec 2026 09:34"
     },
     {
       "category": "Gas / LNG / Macro",

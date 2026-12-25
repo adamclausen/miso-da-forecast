@@ -1,11 +1,11 @@
 {
-  "scored_rows": 48,
-  "scored_days": 2,
+  "scored_rows": 72,
+  "scored_days": 3,
   "baseline_oof_mae": 10.322,
-  "live_mae": 4.519,
-  "trailing_14d_mae": 4.519,
-  "live_coverage_80": 0.75,
-  "before_cutoff_pct": 0.0,
+  "live_mae": 5.966,
+  "trailing_14d_mae": 5.966,
+  "live_coverage_80": 0.667,
+  "before_cutoff_pct": 33.3,
   "drift_alert": false,
-  "drift_message": "Collecting initial live track record (2 settled days so far)."
+  "drift_message": "Collecting initial live track record (3 settled days so far)."
 }

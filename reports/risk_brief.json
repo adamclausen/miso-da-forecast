@@ -1,6 +1,6 @@
 {
-  "level": "GREEN",
-  "source": "gemini-3.5-flash",
-  "summary": "Winter weather advisories expire prior to Christmas Day, and Northern Natural Gas has resolved its Carlton Area force majeure. Gas storage surpluses and sustained local coal generation limit real-time congestion and upside tail risk for virtual INCs.",
-  "generated_at_utc": "2026-12-24 15:26 UTC"
+  "level": "AMBER",
+  "source": "rule-based (add GEMINI_API_KEY secret for AI brief)",
+  "summary": "Elevated caution for 2026-12-26: NNG Force Majeure active in Twin Cities/region (3 risk-flagged headlines, 2 active NNG notice(s)). Models still favor evening INC bids (Model A: 4 hrs, Ensemble: 7 hrs)\u2014monitor for unexpected outages, OFOs, or congestion.",
+  "generated_at_utc": "2026-12-25 13:31 UTC"
 }
