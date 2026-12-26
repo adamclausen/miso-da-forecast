@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -38,9 +39,23 @@ def _fetch_station(name: str, lat: float, lon: float, start: str | None = None, 
     else:
         url = "https://historical-forecast-api.open-meteo.com/v1/forecast"
         params = {"latitude": lat, "longitude": lon, "hourly": HOURLY_VARS, "start_date": start, "end_date": end, "timezone": "UTC"}
-    r = requests.get(url, params=params, timeout=30)
-    r.raise_for_status()
-    h = r.json()["hourly"]
+    last_err: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            r = requests.get(url, params=params, timeout=60)
+            r.raise_for_status()
+            h = r.json()["hourly"]
+            break
+        except (requests.RequestException, ValueError) as exc:
+            last_err = exc
+            if attempt == 3:
+                raise
+            wait = 5 * attempt
+            logger.warning("Open-Meteo %s attempt %d failed (%s); retrying in %ds", name, attempt, exc, wait)
+            time.sleep(wait)
+    else:
+        assert last_err is not None
+        raise last_err
     df = pd.DataFrame({
         "interval_start": pd.to_datetime(h["time"], utc=True),
         f"{name}_temp_c": h["temperature_2m"],
