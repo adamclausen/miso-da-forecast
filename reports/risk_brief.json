@@ -1,6 +1,6 @@
 {
-  "level": "AMBER",
-  "source": "rule-based (gemini-flash-latest HTTP 503)",
-  "summary": "Elevated caution for 2026-12-27: NNG Force Majeure active in Twin Cities/region (3 risk-flagged headlines, 2 active NNG notice(s)). Models still favor evening INC bids (Model A: 7 hrs, Ensemble: 10 hrs)\u2014monitor for unexpected outages, OFOs, or congestion.",
-  "generated_at_utc": "2026-12-26 13:55 UTC"
+  "level": "GREEN",
+  "source": "gemini-3.5-flash",
+  "summary": "Gas pipeline constraints have eased following the Carlton Area return-to-service, with no severe NWS weather alerts impacting the region. Mandated local coal generation remains online, maintaining adequate supply capacity and limiting real-time price spike risks.",
+  "generated_at_utc": "2026-12-27 13:00 UTC"
 }
