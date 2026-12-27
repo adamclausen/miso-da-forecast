@@ -1,0 +1,12 @@
+[
+  {
+    "timestamp_utc": "2026-12-27T14:25:28.446929+00:00",
+    "eval_days": 60,
+    "eval_start": "2026-10-29",
+    "eval_end": "2026-12-27",
+    "challenger_pinball": 2.2991,
+    "challenger_mae": 7.6283,
+    "prev_pinball": null,
+    "promoted": true
+  }
+]
