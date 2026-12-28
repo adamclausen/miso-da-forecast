@@ -1,5 +1,5 @@
 {
-  "fetched_at_utc": "2026-12-27 12:59 UTC",
+  "fetched_at_utc": "2026-12-28 13:14 UTC",
   "alerts": [],
   "nng_notices": [
     {
@@ -40,12 +40,6 @@
     },
     {
       "category": "MISO Grid",
-      "title": "MISO Power Market Outlook 2026: What Replaces Coal? - BloombergNEF",
-      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOVzRCaElWelY4dmxxZ05RcGY0dmh3V2ZVWGMwRC1GeFp5bnBRRzNJVUFueFRrZWp1dFBsRFdfNzFhTDZFbGVIeEhxNDFLWjFoNWx4Zm4wWFlzMGk5M1F6UjRxX2VxamJZZnVmdmdSWjhBSTVyOHFLOGZyYTgwZ1hjX0Z2V1lqYU9DdW9JcW12dHhPR0pTU0tTeHRVcw?oc=5",
-      "published": "Mon, 21 Dec 2026 08:00"
-    },
-    {
-      "category": "MISO Grid",
       "title": "MISO Asks FERC to Toss Invenergy Complaint Seeking HVDC Accreditation - RTO Insider",
       "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOWDdiU0VONjN0MERNbGEzUFF3TDVpYjJLdjJsRFlrcGlOSy0zdGVsSURyOXhIWHAyRklwWkMyMjVXeEhDbUNlQ19CQXNvMzIxSFZoeW9DUGRFRlJqYnhLNUlEOWE0YTRqLThlaU5mZkVGSjZJOUx6VzVkUjFKNmEtMzFKNlVfaTVBazY5NVZES1dFTmdaekhhSFBfRGVtVFZ3WlV4YXBWSDFfUQ?oc=5",
       "published": "Wed, 23 Dec 2026 21:22"
@@ -57,22 +51,28 @@
       "published": "Tue, 22 Dec 2026 08:00"
     },
     {
-      "category": "Gas / LNG / Macro",
-      "title": "Natural Gas Price Forecast 2027: Storage Surplus Keeps Sellers in Control - FXEmpire",
-      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPd3M3UUd3Qkh3QlU5aVpxYnQ4Vm9HcUd1eS01aFdYVVFnekNvVDVXVlZ1cVVpZ1c5c1IyVFRuSVFwUWVYQmw3ZElpb0Zaai1iOWVFRWo4SUdvX0tBY1lHOUtyV2JNbF9MRWtXZWIybVB5RnF1QXNxTGVfMWVRUUdvQmNLVE81d3o0YUlCUEJkZExlcF9Oc0JxY1FMaFF6bkJWUmhGQ0NYZkJXX0xRb2hpMTVMUTdsdlVkNS0tQ3BKOFc?oc=5",
-      "published": "Sun, 27 Dec 2026 11:43"
+      "category": "MISO Grid",
+      "title": "DOE Keeps Minnesota Coal Unit Open Weeks After Court Loss - Environment+Energy Leader",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxObXl3RzdvVzYydVdCMlhVZGVWRmpZX1lzWDJXdlI0NjFTdHZIUU1aT1hTVkpvVzVScHJmcUFtNWhuanp4SF9pdVd2MWFzd1JyWF90N01tRVlWTE5CbjJKSU9UTnd5RlpOalpZR1ExcVN3VEwyQkx0dEJPWW5WMENucnRjejdpV3NzT0NuS0tzQzdfQ0hwUmU4VzZCWTlpckk5?oc=5",
+      "published": "Mon, 21 Dec 2026 17:00"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Canada\u2019s LNG Exports to Hit New Levels \u2013 Resource Works - EnergyNow.com",
-      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPMlNIWWJfMjhmMVh5eDhQQlBLWG4zcWhwR1dpZGVSQzhSN0tzVGpmdld0dno4RTRNb2pmU3Nxd01lQzdrVjZoczVZOHlYQW04WjI3VHY5REF2QjBla0N1d1FFbi12V2wzT0VoSjVRZVFnemJXYjhGMjNJdVNzMUozbWY2aTdpMFY1ME5N?oc=5",
-      "published": "Fri, 25 Dec 2026 04:15"
+      "title": "EIA: EU natural gas storage levels are the lowest since 2012 - Hydrocarbon Engineering",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQX2RuNktxcG1SZ2lETmU1d093Y2R2X1RienlpV0dBOTFzVEpSN3dHX1NZUUVVTVB6ZFhpd01jcEw4bkFadHV3LUU1WXB4cXdvX1ZkaVIxa3pGeW9UaFFyRkVCSFl3NnVQaG1Eem9kTGp4aXExSENJUzVwb0EyNW5FYUxVSWFueTFVZnZtRk5zdkFUN2pVMmp0WlFaRUk2OU1KWEJkWUJpZXE4VHI2VXZmYlJSX1RZRkszNXl4TTR2SFg?oc=5",
+      "published": "Mon, 28 Dec 2026 09:02"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Natural Gas Tariff Hike in Georgia: Official Statement by GNERC - SOVA",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxORWs4ZTdSVjdDcDk0WGwzTXp6ZU5EWHFhUkR6ejVDN2ktM2NQVjhmb1dMZ1VWLVRtWjZQbWJuWnVtNHlfblE2UU84YkFTLUJOTkNwTW9qRHRsTWJScWE4UDlzMWxEcHVWS1J3enVmVWxLVTFMT1pjenptMmpOX1FTZWRMa21kbVNsZ3FRd3lWdW1aekVnWWd2LU45cHExQdIBowFBVV95cUxQWkQ3ZVFQeU10Wk0yRE5rclZKbXpwd2RJcjlDRHFPTmdBcnN6b1MzU1l6eE12VkhoVjk4ZEZSWVFHem9qSVlZam1XcVZGdXByLS0xY3hXV0J1R25hcERWdVdGbDJla1ZXUGstRUUyNkZoQWJxMDRSbE9sU0gtNGl6LTN0UEt2ZnhiQlkxelhJeGtQMW1WejhRUzBiTkVBUUt6WlZ3?oc=5",
-      "published": "Fri, 25 Dec 2026 13:38"
+      "title": "Born on the (Black) Bayou \u2013 An FID Confirms It: There\u2019s a New Wave of Greenfield Gas Storage Projects - RBN Energy",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNSWdNbXBWejRhWTFneXNmTndVbmdrUUxVRjQxajFpM2ZBeXVYa1JxTzNrVGRTN2NEb0hCTTJ4MXhsVjZmUGdEWEphUmh2a2MyWm1mSVYtV0REN1Q0dmU2bDB5bXRuU2p3RjVlQllSaURSTjBDZ2xlMjlCaTk5am1qUGVMbTFlMmd6UjBwY0RQTklpX1hTb0ZYOW1Oa1YxeDZ6Sjl6cg?oc=5",
+      "published": "Mon, 28 Dec 2026 06:00"
+    },
+    {
+      "category": "Gas / LNG / Macro",
+      "title": "US Natural Gas Falls on Warmer Outlook, Growing Storage Surplus - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPdkwwbHRfd1d6NDM3UmZQOEt5Tm5JYVVlNmg1TXFRX2NaOG9OTlR6YlQ3cHNKSnFkbkZMVzA2SWFtZ0hmaWxGcjFwMFhVZGpBdzY3T2ZBb2NjU2NEQnVwTy1oSVZ0RkFnR2FmTFR4Tlh5cmxSQjFwcGZCLVE2QW9JVGtmSzlqSFZyRjljbmMwT0I4N29YLU5KQQ?oc=5",
+      "published": "Sun, 27 Dec 2026 18:45"
     }
   ]
 }
