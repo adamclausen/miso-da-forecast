@@ -1,11 +1,11 @@
 {
-  "scored_rows": 144,
-  "scored_days": 6,
+  "scored_rows": 168,
+  "scored_days": 7,
   "baseline_oof_mae": 10.322,
-  "live_mae": 4.425,
-  "trailing_14d_mae": 4.425,
-  "live_coverage_80": 0.826,
-  "before_cutoff_pct": 66.7,
+  "live_mae": 4.302,
+  "trailing_14d_mae": 4.302,
+  "live_coverage_80": 0.833,
+  "before_cutoff_pct": 71.4,
   "drift_alert": false,
-  "drift_message": "Collecting initial live track record (6 settled days so far)."
+  "drift_message": "Forecast accuracy within normal range."
 }

@@ -1,6 +1,6 @@
 {
-  "level": "GREEN",
-  "source": "gemini-3.5-flash",
-  "summary": "Weather conditions remain calm with mild gas market forecasts, and the Carlton Area pipeline has successfully returned to service. Additional baseload coal generation ordered to remain online further minimizes tail risk and localized grid tightness.",
-  "generated_at_utc": "2026-12-28 13:14 UTC"
+  "level": "AMBER",
+  "source": "rule-based (gemini-flash-latest ReadTimeout)",
+  "summary": "Elevated caution for 2026-12-30: NNG Force Majeure active in Twin Cities/region (4 risk-flagged headlines, 2 active NNG notice(s)). Models still favor evening INC bids (Model A: 8 hrs, Ensemble: 10 hrs)\u2014monitor for unexpected outages, OFOs, or congestion.",
+  "generated_at_utc": "2026-12-29 13:10 UTC"
 }
