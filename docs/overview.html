@@ -122,7 +122,7 @@
         <h1>Project Overview — MISO Day-Ahead Virtual Trading Desk</h1>
         <div class="meta">Walkthrough of the goal, position logic, model inputs, live strategies, and risk framework · <code>MINN.HUB</code></div>
       </div>
-      <div class="meta mono">STATIC · 2026-12-29 21:09 UTC</div>
+      <div class="meta mono">STATIC · 2026-12-29 21:23 UTC</div>
     </header>
 
     <div class="nav-strip mono">
@@ -330,6 +330,39 @@
         <li><b>Killing ideas that don't earn their spot:</b> I tested adding Louisiana and Michigan hubs, splitting up/down spike alarms, layering weather-model disagreement, and adding DA binding constraints. Anything that hurt performance—or gave up too much return for marginal smoothing—stayed offline.</li>
         <li><b>Current phase — live validation:</b> All four strategies are frozen and running automatically every morning. Next milestone is <b>30–60 true live days</b> (including at least 1–2 real spike events) before adjusting any live rules.</li>
       </ul>
+    </div>
+
+    <div class="card">
+      <h2>How It's Built</h2>
+      <p>
+        Built lean with zero paid servers or proprietary data feeds—focused on understanding the market
+        and testing ideas quickly.
+      </p>
+      <div class="grid-3">
+        <div class="subbox">
+          <h3>1. Market Research</h3>
+          <p>
+            Started on MISO's website to understand how the Minneapolis (<code>MINN.HUB</code>) Day-Ahead
+            market clears and which real-world inputs—load, upwind wind, solar, outages, and weather—were
+            worth testing.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>2. Python + Google Antigravity</h3>
+          <p>
+            Written in <b>Python</b> (using <code>pandas</code>, <code>scikit-learn</code> gradient-boosted
+            trees, and <code>Plotly</code>). I used <b>Google Antigravity</b> to help build, debug, and
+            iterate through the data pipeline and model tests faster.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>3. Automated Daily Run</h3>
+          <p>
+            Runs hands-free every morning on <b>GitHub Actions</b> before the 9:30 AM CT cutoff, pulls
+            fresh public data, scores yesterday's settled trades, and updates the dashboard on <b>GitHub Pages</b>.
+          </p>
+        </div>
+      </div>
     </div>
 
     <div class="card">

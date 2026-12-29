@@ -388,6 +388,39 @@ def build_overview_page(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_D
     </div>
 
     <div class="card">
+      <h2>How It's Built</h2>
+      <p>
+        Built lean with zero paid servers or proprietary data feeds—focused on understanding the market
+        and testing ideas quickly.
+      </p>
+      <div class="grid-3">
+        <div class="subbox">
+          <h3>1. Market Research</h3>
+          <p>
+            Started on MISO's website to understand how the Minneapolis (<code>MINN.HUB</code>) Day-Ahead
+            market clears and which real-world inputs—load, upwind wind, solar, outages, and weather—were
+            worth testing.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>2. Python + Google Antigravity</h3>
+          <p>
+            Written in <b>Python</b> (using <code>pandas</code>, <code>scikit-learn</code> gradient-boosted
+            trees, and <code>Plotly</code>). I used <b>Google Antigravity</b> to help build, debug, and
+            iterate through the data pipeline and model tests faster.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>3. Automated Daily Run</h3>
+          <p>
+            Runs hands-free every morning on <b>GitHub Actions</b> before the 9:30 AM CT cutoff, pulls
+            fresh public data, scores yesterday's settled trades, and updates the dashboard on <b>GitHub Pages</b>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>In a Nutshell</h2>
       <ul class="clean">
         <li><b>What it is:</b> An end-to-end automated paper-trading desk for MISO Minnesota Day-Ahead virtuals, built from public data.</li>
