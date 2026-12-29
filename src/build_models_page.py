@@ -83,13 +83,28 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
                 nbinsx=80,
                 marker_color="#3b82f6",
                 opacity=0.82,
-                name="Hours (clipped at ±$100)",
-                hovertemplate="Spread bin: $%{x:.0f}/MWh<br>Hours: %{y}<extra></extra>",
+                name="Hours (grouped at ±$100)",
+                hovertemplate="Spread: $%{x:.0f}/MWh<br>Hours: %{y}<extra></extra>",
             )
         )
-        fig_dist.add_vline(x=float(np.median(dart_vals)), line_color="#10b981", line_width=2, annotation_text=f"Median +${np.median(dart_vals):.2f}", annotation_position="top right", annotation_font=dict(color="#10b981", size=11))
+        fig_dist.add_vline(
+            x=float(np.median(dart_vals)),
+            line_color="#10b981",
+            line_width=2,
+            annotation_text=f"Typical hour (Median): +${np.median(dart_vals):.2f}",
+            annotation_position="top right",
+            annotation_font=dict(color="#10b981", size=11),
+        )
         fig_dist.add_vline(x=0, line_color="#64748b", line_dash="dot", line_width=1)
-    _desk_layout(fig_dist, height=280, xaxis_title="Realized DA − RT Spread ($/MWh, clipped at ±$100)", yaxis_title="Number of Hours")
+        fig_dist.add_annotation(
+            x=-96, y=0.92, yref="paper", text="◀ Extreme RT spikes<br>(grouped at -$100)",
+            showarrow=False, xanchor="left", font=dict(color="#f87171", size=10),
+        )
+        fig_dist.add_annotation(
+            x=96, y=0.92, yref="paper", text="Extreme DA premiums ▶<br>(grouped at +$100)",
+            showarrow=False, xanchor="right", font=dict(color="#34d399", size=10),
+        )
+    _desk_layout(fig_dist, height=285, xaxis_title="Actual DA − RT Spread ($/MWh)  ·  Right of $0 = INC wins, Left of $0 = INC loses", yaxis_title="Number of Hours")
 
     # Chart 2: Avg profit/hour by D-2 volatility regime
     fig_reg = go.Figure()
@@ -283,29 +298,51 @@ def build_models_page(reports_dir: Path, docs_dir: Path) -> Path:
 
     <!-- 1. BIG PICTURE -->
     <section class="card" id="big-picture">
-      <h2>1. The Core Game: Selling Insurance in a Fat-Tailed Market</h2>
+      <h2>1. The Core Game: Most Hours Are Small Wins, Rare Hours Are Huge</h2>
       <div class="plain-box">
-        <div class="plain-tag">Plain English (Finance Intuition)</div>
-        Think of Minnesota utilities like bondholders who hate surprises. Every morning before 9:30 AM CT, they buy power in the <b>Day-Ahead (DA)</b> market—and they're willing to pay a small <b>"insurance premium"</b> above what power actually ends up costing in the <b>Real-Time (RT)</b> market later that day.
+        <div class="plain-tag">What This Chart Shows</div>
+        Each blue bar counts <b>how many hours</b> landed at a given spread (<code>DA − RT</code>) over our 540-day test.
         <br><br>
-        When we place an <b>INC</b> (sell DA, settle at RT), we are <b>acting like an insurance company</b>: we collect small, steady premiums (~$2–$8/MWh) roughly 65–68% of the time. The catch? Just like hurricane insurance, rare extreme events wipe out weeks of gains in a single hour. Look at the chart below from our actual 540-day test:
+        <b>The takeaway:</b> Almost all hours cluster near the middle (small positive gains of +$2 to +$8/MWh, where utilities pay a slight cushion in Day-Ahead). The tall bars pinned at the far edges aren't typos—that's where we grouped every extreme <code>$100+</code> blowout so the middle stays readable. Because rare spikes are massive, one "average guess" doesn't work. That's why we predict both a <b>typical outcome</b> and a <b>separate spike alarm</b>.
       </div>
       {_fig_html(fig_dist, include_plotlyjs="cdn")}
       <div class="muted" style="margin-top:6px;">
-        Across <b>{n_total:,} out-of-sample hours</b>: <b>{n_blow_neg} hours</b> spiked below <b>&minus;$100/MWh</b> (worst: <b>${worst_val:,.2f}/MWh</b> on Sep 17, 2026) and <b>{n_blow_pos} hours</b> spiked above <b>+$100/MWh</b> (best: <b>+${best_val:,.2f}/MWh</b>). That extreme skewness is why a single "average guess" doesn't work—and why we use <b>probabilities</b>.
+        Across <b>{n_total:,} out-of-sample hours</b>: <b>{n_blow_neg} hours</b> dropped below <b>&minus;$100/MWh</b> (worst: <b>${worst_val:,.2f}/MWh</b> on Sep 17, 2026) and <b>{n_blow_pos} hours</b> jumped above <b>+$100/MWh</b> (best: <b>+${best_val:,.2f}/MWh</b>).
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Exact Payoff &amp; Skewness)</summary>
         For an hourly virtual bid of signed size <code>q</code> MW (<code>q &gt; 0</code> for INC, <code>q &lt; 0</code> for DEC), net P&amp;L is:
         <code class="eq">PnL = q × (DA_LMP − RT_LMP) − |q| × fee(σ_D−2)
 fee(σ_D−2) = clip($0.50 + $0.04 × max(0, σ_D−2 − $15), $0.50, $5.00)  # conservative RSG proxy</code>
-        Because the distribution of <code>DA − RT</code> has extreme <a class="term" href="https://www.investopedia.com/terms/s/skewness.asp" target="_blank" rel="noopener">negative skewness</a> and <a class="term" href="https://www.investopedia.com/terms/f/fat-tail.asp" target="_blank" rel="noopener">fat tails</a> / <a class="term" href="https://www.investopedia.com/terms/k/kurtosis.asp" target="_blank" rel="noopener">high kurtosis</a> (rare RT scarcity blowouts up to ~$6,450/MWh), standard <a class="term" href="https://www.investopedia.com/terms/m/mean-squared-error.asp" target="_blank" rel="noopener">mean-squared-error (MSE)</a> regression gets dragged off-course by outliers. Splitting the problem into <b>median edge</b> (robust to outliers) and <b>tail probability</b> (built to catch outliers) matches the economics of the payoff.
+        Because <code>DA − RT</code> has extreme negative skewness and fat tails (rare RT scarcity blowouts up to ~$6,450/MWh), standard mean-squared-error (MSE) regression gets dragged off-course by outliers. Splitting the problem into <b>median edge</b> (robust to outliers) and <b>tail probability</b> (built to catch outliers) matches the economics of the payoff.
       </details>
     </section>
 
     <!-- 2. THREE LAYERS -->
     <section class="card" id="three-layers">
-      <h2>2. The 3 Probabilistic Predictions Behind Every Hour</h2>
+      <h2>2. What P10 / P50 / P90 Mean &amp; The 3 Predictions Behind Every Hour</h2>
+      <div class="plain-box">
+        <div class="plain-tag">Quick Guide: What Do P10, P50, and P90 Mean?</div>
+        Think of them like a weather forecast giving a <b>low</b>, <b>most likely</b>, and <b>high</b> temperature—just using probabilities instead of guesses:
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="model-card" style="border-top:2px solid #f87171;">
+          <div class="m-head" style="color:#f87171;">P10 (Low End)</div>
+          <div class="m-sub">10th Percentile</div>
+          Only <b>10%</b> of similar hours finished <i>below</i> this number (90% came in higher). Think of it as the realistic downside mark.
+        </div>
+        <div class="model-card" style="border-top:2px solid #10b981;">
+          <div class="m-head" style="color:#10b981;">P50 (Middle / Median)</div>
+          <div class="m-sub">50th Percentile · The Coin Flip</div>
+          Half the time higher, half the time lower. It's the model's calm <b>"typical hour"</b> guess—and it doesn't get fooled by one freak spike.
+        </div>
+        <div class="model-card" style="border-top:2px solid #60a5fa;">
+          <div class="m-head" style="color:#60a5fa;">P90 (High End)</div>
+          <div class="m-sub">90th Percentile</div>
+          <b>90%</b> of similar hours stayed <i>below</i> this number (only 10% came in higher). Together, <b>P10 to P90</b> forms an 80% normal range.
+        </div>
+      </div>
+
       <div class="flow">
         <div class="flow-step"><b>Inputs (≤ 09:30 CT D−1)</b>Prices, load, 4-station wind, solar &amp; outages</div>
         <div class="flow-arr">→</div>
@@ -319,25 +356,25 @@ fee(σ_D−2) = clip($0.50 + $0.04 × max(0, σ_D−2 − $15), $0.50, $5.00)  #
       <h3>Layer A — Day-Ahead Price Curve (<code>comp_resid</code>: P10 / P50 / P90)</h3>
       <div class="plain-box">
         <div class="plain-tag">Plain English</div>
-        This answers: <i>"Roughly what will electricity cost tomorrow, and how wide is the normal range?"</i> Rather than predicting a price directly from scratch, it predicts <b>how much tomorrow changes from today</b> (like forecasting a bond's daily yield change rather than its price level). It gives an 80% confidence band (<b>P10</b> low to <b>P90</b> high). We show this on the dashboard chart for context—it is <b>not</b> the actual virtual trading trigger.
+        Answers: <i>"Roughly what will electricity cost tomorrow, and how wide is the normal range?"</i> Instead of guessing tomorrow's price from scratch, it forecasts <b>how much tomorrow moves compared to today</b> and draws the shaded P10–P90 band. This is shown on the dashboard for market context—it is <b>not</b> what triggers virtual trades.
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Component Residual Quantile Regression)</summary>
-        We decompose <a class="term" href="https://en.wikipedia.org/wiki/Electricity_market#Locational_marginal_pricing" target="_blank" rel="noopener"><code>DA_LMP = MEC (Energy) + MCC (Congestion) + MLC (Loss)</code></a> and fit separate <a class="term" href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener"><code>HistGradientBoostingRegressor</code></a> models for each component's 24-hour <a class="term" href="https://otexts.com/fpp3/stationarity.html" target="_blank" rel="noopener">differenced residual</a>:
+        We decompose <code>DA_LMP = MEC (Energy) + MCC (Congestion) + MLC (Loss)</code> and fit separate <code>HistGradientBoostingRegressor</code> models for each component's 24-hour differenced residual:
         <code class="eq">Δy_k = y_k(t) − y_k(t − 24h) &nbsp;&nbsp;for k ∈ {{MEC, MCC, MLC}}</code>
-        Predicting residuals removes the classic tree-model "ceiling" (trees cannot predict values higher than training history, which broke during the Jan 2026 polar vortex). Out-of-sample (540 days): <b>$10.32 <a class="term" href="https://www.investopedia.com/terms/m/mean-absolute-error.asp" target="_blank" rel="noopener">MAE</a></b>, <b>81.8% P10–P90 coverage</b> (target 80%).
+        Predicting residuals removes the classic tree-model "ceiling" (trees cannot predict values higher than training history, which broke during the Jan 2026 polar vortex). Out-of-sample (540 days): <b>$10.32 MAE</b>, <b>81.8% P10–P90 coverage</b> (target 80%).
       </details>
 
       <h3>Layer B — Spread Median &amp; Range (<code>spread_p50</code>, <code>p10</code>, <code>p90</code>)</h3>
       <div class="plain-box">
         <div class="plain-tag">Plain English</div>
-        This is the <b>coin-flip detector</b>—trained directly on the spread we actually trade (<code>DA − RT</code>). Imagine 100 historical hours with similar wind, demand, and prices. Instead of taking the <i>average</i> (which gets ruined if 1 of those 100 hours was a freak $2,000 blackout), <b><code>spread_p50</code> takes the middle outcome (the median)</b>: 50% of similar hours came in higher, 50% came in lower. That gives us a clean, calm read of our "normal" edge.
+        This is the actual <b>trading signal</b>—trained directly on the spread we bet on (<code>DA − RT</code>). Imagine 100 past hours with similar wind, demand, and prices. Rather than taking the <i>average</i> (which gets wrecked if 1 of those 100 hours was a $2,000 freak event), <b><code>spread_p50</code> picks the middle outcome</b>. That keeps our read of normal edge steady and calm.
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Pinball / Quantile Loss)</summary>
-        Each model minimizes asymmetric <a class="term" href="https://en.wikipedia.org/wiki/Quantile_regression" target="_blank" rel="noopener">quantile (pinball) loss</a> for quantile <code>τ ∈ {{0.10, 0.50, 0.90}}</code>:
+        Each model minimizes asymmetric quantile (pinball) loss for quantile <code>τ ∈ {{0.10, 0.50, 0.90}}</code>:
         <code class="eq">L_τ(y, ŷ) = τ·max(y − ŷ, 0) + (1 − τ)·max(ŷ − y, 0)</code>
-        At <code>τ = 0.50</code>, this simplifies to <b><a class="term" href="https://www.investopedia.com/terms/m/mean-absolute-error.asp" target="_blank" rel="noopener">Mean Absolute Error (MAE)</a></b>—meaning a $6,000 error pulls the <a class="term" href="https://www.investopedia.com/terms/m/median.asp" target="_blank" rel="noopener">median</a> prediction no harder than a $60 error in gradient magnitude. That robustness is why <code>p50</code> cleanly tracks typical hourly edge while intentionally ignoring rare spikes.
+        At <code>τ = 0.50</code>, this simplifies to <b>Mean Absolute Error (MAE)</b>—meaning a $6,000 error pulls the median prediction no harder than a $60 error in gradient magnitude. That robustness is why <code>p50</code> cleanly tracks typical hourly edge while intentionally ignoring rare spikes.
         <code class="eq"># Exact tree hyperparameters (prevents overfitting):
 max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
 min_samples_leaf=50, l2_regularization=10.0, max_features=0.8</code>
@@ -346,15 +383,15 @@ min_samples_leaf=50, l2_regularization=10.0, max_features=0.8</code>
       <h3>Layer C — Tail-Risk Classifier (<code>spike_prob</code>)</h3>
       <div class="plain-box">
         <div class="plain-tag">Plain English</div>
-        Since <code>spread_p50</code> intentionally ignores freak storms, we hire a <b>separate security guard</b> whose only job is answering one yes/no question: <i>"Do tomorrow's conditions look like the kind of hour where the grid blows up by more than $100/MWh?"</i> It outputs an odds percentage (0%–100%). If those odds reach <b>15% or higher</b>, it slams the brakes and forces a <b>SKIP</b>—even if <code>spread_p50</code> looks tempting.
+        Because <code>spread_p50</code> intentionally ignores freak storms, we run a <b>separate alarm</b> with one job: <i>"Do tomorrow's conditions look like an hour that could blow out by more than $100/MWh?"</i> Think of it like a weather app's rain chance. Whenever those odds hit <b>15% or higher</b>, it forces a <b>SKIP</b>—even if the normal spread looks tempting.
       </div>
       <details class="math-box">
         <summary>▸ Under the Hood (Binary Tail Classifier &amp; AUC)</summary>
-        We train a regularized <a class="term" href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener"><code>HistGradientBoostingClassifier</code></a> using <a class="term" href="https://scikit-learn.org/stable/modules/model_evaluation.html#log-loss" target="_blank" rel="noopener">log-loss (binary cross-entropy)</a> on the binary target:
+        We train a regularized <code>HistGradientBoostingClassifier</code> using log-loss (binary cross-entropy) on the binary target:
         <code class="eq">z = 1 if |DA_LMP − RT_LMP| &gt; $100/MWh else 0
 max_iter=250, learning_rate=0.05, max_leaf_nodes=25, min_samples_leaf=50, l2=10.0</code>
-        The output is <code>P(z = 1 | X)</code>. Out-of-sample <a class="term" href="https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc" target="_blank" rel="noopener">ROC-AUC</a> is <b>0.829–0.835</b> (meaning ~83% of the time, it assigns a higher risk score to a real blowout hour than a calm hour). Notice it is <i>symmetric</i> (flags huge moves in either direction).
-        <br><span class="muted">Note: We also tested a linear <a class="term" href="https://en.wikipedia.org/wiki/Logistic_regression" target="_blank" rel="noopener"><code>LogisticRegression</code></a> classifier that hit 0.895 AUC—but it hurt P&amp;L ($35.7K → $19.4K) because it was <i>too</i> eager to block winning post-spike INC rebound hours! Always validate on P&amp;L/Sharpe, not AUC alone.</span>
+        The output is <code>P(z = 1 | X)</code>. Out-of-sample ROC-AUC is <b>0.829–0.835</b> (meaning ~83% of the time, it assigns a higher risk score to a real blowout hour than a calm hour). Notice it is <i>symmetric</i> (flags huge moves in either direction).
+        <br><span class="muted">Note: We also tested a linear <code>LogisticRegression</code> classifier that hit 0.895 AUC—but it hurt P&amp;L ($35.7K → $19.4K) because it was <i>too</i> eager to block winning post-spike INC rebound hours! Always validate on P&amp;L/Sharpe, not AUC alone.</span>
       </details>
     </section>
 
@@ -503,25 +540,28 @@ Calmar = total_PnL / |MaxDD|</code>
 
     <!-- 7. GLOSSARY -->
     <section class="card" id="glossary">
-      <h2>7. Quick Math &amp; Trading Terms Glossary (External Explainers)</h2>
+      <h2>7. Plain-English Glossary</h2>
+      <div class="muted" style="margin-bottom:10px;">Everything you need right here—no clicking out to Wikipedia.</div>
       <table>
-        <thead><tr><th>Term</th><th>Plain-English One-Liner</th><th>Deep-Dive Link</th></tr></thead>
+        <thead><tr><th style="width:24%;">Term</th><th>What It Actually Means (With a Desk Example)</th></tr></thead>
         <tbody>
-          <tr><td><b>LMP (MEC + MCC + MLC)</b></td><td>Wholesale electricity price = Energy + Congestion + Transmission Losses.</td><td><a class="term" href="https://en.wikipedia.org/wiki/Electricity_market#Locational_marginal_pricing" target="_blank" rel="noopener">Wikipedia: LMP ↗</a></td></tr>
-          <tr><td><b>Quantile / Pinball Loss</b></td><td>Predicts a percentile (like the 50th / median) so outliers don't hijack forecasts.</td><td><a class="term" href="https://en.wikipedia.org/wiki/Quantile_regression" target="_blank" rel="noopener">Wikipedia: Quantile Reg. ↗</a></td></tr>
-          <tr><td><b>Gradient-Boosted Trees</b></td><td>Builds hundreds of small decision trees sequentially, each fixing the last one's errors.</td><td><a class="term" href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener">scikit-learn Guide ↗</a></td></tr>
-          <tr><td><b>MAE vs. MSE</b></td><td>MAE weights all errors linearly (robust); MSE squares them (sensitive to spikes).</td><td><a class="term" href="https://www.investopedia.com/terms/m/mean-absolute-error.asp" target="_blank" rel="noopener">Investopedia: MAE ↗</a></td></tr>
-          <tr><td><b>Log-Loss (Cross-Entropy)</b></td><td>Scores probability predictions (0–100%), heavily penalizing confident wrong calls.</td><td><a class="term" href="https://scikit-learn.org/stable/modules/model_evaluation.html#log-loss" target="_blank" rel="noopener">scikit-learn: Log-Loss ↗</a></td></tr>
-          <tr><td><b>ROC-AUC</b></td><td>Odds a classifier ranks a real spike higher than a normal hour (0.5 = coin flip, 1.0 = perfect).</td><td><a class="term" href="https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc" target="_blank" rel="noopener">Google ML: ROC &amp; AUC ↗</a></td></tr>
-          <tr><td><b>Fat Tails &amp; Skewness</b></td><td>Extreme events happen far more often than a normal bell curve predicts.</td><td><a class="term" href="https://www.investopedia.com/terms/f/fat-tail.asp" target="_blank" rel="noopener">Investopedia: Fat Tail ↗</a></td></tr>
-          <tr><td><b>Sharpe Ratio</b></td><td>Return earned per unit of daily volatility—measures "smoothness" of profits.</td><td><a class="term" href="https://www.investopedia.com/terms/s/sharperatio.asp" target="_blank" rel="noopener">Investopedia: Sharpe ↗</a></td></tr>
-          <tr><td><b>Maximum Drawdown</b></td><td>Largest peak-to-trough drop in account equity over the test window.</td><td><a class="term" href="https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp" target="_blank" rel="noopener">Investopedia: MaxDD ↗</a></td></tr>
-          <tr><td><b>Calmar Ratio</b></td><td>Total return divided by Max Drawdown—rewards profit relative to worst pain.</td><td><a class="term" href="https://www.investopedia.com/terms/c/calmarratio.asp" target="_blank" rel="noopener">Investopedia: Calmar ↗</a></td></tr>
-          <tr><td><b>Overfitting &amp; L2 Regularization</b></td><td>Preventing a model from memorizing random noise instead of real patterns.</td><td><a class="term" href="https://www.investopedia.com/terms/o/overfitting.asp" target="_blank" rel="noopener">Investopedia: Overfitting ↗</a></td></tr>
-          <tr><td><b>Kelly / Vol-Scaled Sizing</b></td><td>Bet bigger when expected edge is high relative to risk; smaller when edge is thin.</td><td><a class="term" href="https://www.investopedia.com/terms/k/kellycriterion.asp" target="_blank" rel="noopener">Investopedia: Kelly ↗</a></td></tr>
-          <tr><td><b>Look-Ahead Bias</b></td><td>Accidentally letting future information sneak into a historical backtest.</td><td><a class="term" href="https://www.investopedia.com/terms/l/lookaheadbias.asp" target="_blank" rel="noopener">Investopedia: Look-Ahead ↗</a></td></tr>
-          <tr><td><b>Ensemble Averaging</b></td><td>Combining multiple models so individual errors cancel each other out.</td><td><a class="term" href="https://en.wikipedia.org/wiki/Ensemble_learning" target="_blank" rel="noopener">Wikipedia: Ensembles ↗</a></td></tr>
-          <tr><td><b>Residual / Differencing</b></td><td>Forecasting day-over-day <i>changes</i> (<code>Δy</code>) instead of raw price levels.</td><td><a class="term" href="https://otexts.com/fpp3/stationarity.html" target="_blank" rel="noopener">OTexts: Differencing ↗</a></td></tr>
+          <tr><td><b>P10 / P50 / P90</b></td><td>Low, middle, and high percentile forecasts. <b>P10</b> = only 10% finish lower; <b>P50</b> = the middle "typical" outcome; <b>P90</b> = only 10% finish higher. Together, P10 to P90 is the shaded 80% normal range.</td></tr>
+          <tr><td><b>LMP (MEC + MCC + MLC)</b></td><td>The total wholesale price of electricity at a specific hub, split into three pieces: <b>Energy</b> (base cost to make power), <b>Congestion</b> (traffic jams on transmission lines), and <b>Losses</b> (power lost as heat on wires).</td></tr>
+          <tr><td><b>Spread (DA &minus; RT)</b></td><td>Day-Ahead price minus Real-Time price for the same hour. Positive means DA was more expensive than RT (so an <b>INC</b> makes money); negative means RT ran hotter than DA (so a <b>DEC</b> makes money).</td></tr>
+          <tr><td><b>Fat Tails &amp; Skewness</b></td><td>Most days look calm and predictable, but rare events (like a cold snap or plant trip) cause massive, lopsided swings—far bigger than a normal bell curve expects. That's why avoiding one bad hour can matter as much as winning 20 normal ones.</td></tr>
+          <tr><td><b>Gradient-Boosted Trees</b></td><td>The core ML engine. Instead of one giant formula, it trains hundreds of small decision trees in sequence—each new tree focuses on fixing the mistakes made by the previous ones.</td></tr>
+          <tr><td><b>Quantile / Pinball Loss</b></td><td>The scoring rule used to train P10/P50/P90 models. For P50 (the median), a $6,000 freak error doesn't pull the prediction way off course like a normal average would—keeping typical-hour forecasts steady.</td></tr>
+          <tr><td><b>MAE vs. MSE</b></td><td>Two ways to measure forecast error. <b>MAE</b> (Mean Absolute Error) treats every dollar off equally—if you're off by $10, it counts as 10. <b>MSE</b> squares errors, so one huge spike dominates everything. We report MAE ($10.32/MWh) because power prices spike.</td></tr>
+          <tr><td><b>Log-Loss</b></td><td>How we grade the spike alarm (0%–100% odds). Being confident and wrong (saying "2% spike risk" right before a $500 blowout) gets penalized heavily, pushing the model to stay honest about uncertainty.</td></tr>
+          <tr><td><b>ROC-AUC</b></td><td>A 0.5-to-1.0 scorecard for how well the spike alarm separates stormy hours from calm ones. 0.50 is a coin flip; 1.00 is perfect. Ours sits around <b>0.83</b>—meaning ~83% of the time it gives a real spike hour a higher warning score than a normal hour.</td></tr>
+          <tr><td><b>Sharpe Ratio</b></td><td>Profit earned per unit of daily ups and downs—higher means a smoother, more reliable ride. We annualize with <code>&radic;365</code> (not 252 like stocks) because power trades every single day of the year.</td></tr>
+          <tr><td><b>Maximum Drawdown</b></td><td>The biggest drop from a portfolio peak to its lowest point before recovering. It answers the gut-check question: <i>"What's the worst losing stretch I would have had to sit through?"</i> (Ensemble AD: &minus;$8,217 under dynamic fees).</td></tr>
+          <tr><td><b>Calmar Ratio</b></td><td>Total profit divided by Max Drawdown. If a strategy made $44K and its worst dip was $8.2K, its Calmar is <b>5.41</b>—a quick way to compare reward against worst-case pain.</td></tr>
+          <tr><td><b>Overfitting</b></td><td>When a model essentially memorizes random noise in past data instead of learning real patterns. It looks amazing in a backtest and falls apart live—which is why we limit tree complexity and test ideas strictly on unseen months.</td></tr>
+          <tr><td><b>Vol-Scaled Sizing</b></td><td>Adjusting bet size based on recent market choppiness (D&minus;2 spread volatility). Calm weeks = smaller bets (0.5 MW) since profits are thin; active weeks = larger bets (up to 1.5 MW) when fear premiums are fatter.</td></tr>
+          <tr><td><b>Look-Ahead Bias</b></td><td>Accidentally letting future information sneak into a past test (for example, using yesterday's RT price before it actually settled). Our strict 9:30 AM CT cutoff and 48-hour RT lag block this completely.</td></tr>
+          <tr><td><b>Ensemble Averaging</b></td><td>Combining two slightly different models (50% Model A + 50% Model D) so when one model has a blind spot or makes a bad call, the other helps balance it out.</td></tr>
+          <tr><td><b>Residual / Differencing</b></td><td>Forecasting <i>how much tomorrow changes from today</i> rather than guessing the raw price from scratch. That lets tree models handle record-high cold-snap prices they've never seen before.</td></tr>
         </tbody>
       </table>
     </section>
