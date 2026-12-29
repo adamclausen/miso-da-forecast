@@ -2,10 +2,10 @@
   "model_a": {
     "name": "Model A (Base)",
     "settled_days": 6,
-    "net_pnl": 94.9,
+    "net_pnl": 85.63,
     "active_hrs_latest": 8,
     "exp_latest": 25.65,
-    "win_rate": 0.762
+    "win_rate": 0.721
   },
   "model_d": {
     "name": "Model D (Solar+Outages)",
