@@ -1308,9 +1308,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     (reports_dir / "dashboard.html").write_text(html)
     from build_champion_page import build_champion_page
     from build_models_page import build_models_page
-    from build_overview_page import build_overview_page
     from build_research_page import build_research_page
-    build_overview_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_champion_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_models_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_research_page(reports_dir=reports_dir, docs_dir=docs_dir)
