@@ -1091,6 +1091,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <span>HH GAS: <b style="color:#e5e7eb;">{latest_gas_str}</b></span>
       <span>DA CUTOFF: <b style="color:#e5e7eb;">09:30 CT</b></span>
       <span style="margin-left:auto; display:inline-flex; gap:12px; align-items:center;">
+        <a href="./overview.html" style="color:#34d399; text-decoration:none; font-weight:500;">Overview</a>
         <a href="./index.html" style="color:#60a5fa; text-decoration:none; font-weight:600;">Cockpit</a>
         <a href="./champion.html" style="color:#fbbf24; text-decoration:none; font-weight:500;">Champion (97) ▸</a>
         <a href="./research.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Research Lab ▸</a>
@@ -1307,7 +1308,9 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     (reports_dir / "dashboard.html").write_text(html)
     from build_champion_page import build_champion_page
     from build_models_page import build_models_page
+    from build_overview_page import build_overview_page
     from build_research_page import build_research_page
+    build_overview_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_champion_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_models_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_research_page(reports_dir=reports_dir, docs_dir=docs_dir)
