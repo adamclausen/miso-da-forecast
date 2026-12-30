@@ -1093,6 +1093,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <span style="margin-left:auto; display:inline-flex; gap:12px; align-items:center;">
         <a href="./overview.html" style="color:#34d399; text-decoration:none; font-weight:500;">Overview</a>
         <a href="./index.html" style="color:#60a5fa; text-decoration:none; font-weight:600;">Cockpit</a>
+        <a href="./client.html" style="color:#34d399; text-decoration:none; font-weight:500;">Client Desk</a>
         <a href="./champion.html" style="color:#fbbf24; text-decoration:none; font-weight:500;">Champion (97) ▸</a>
         <a href="./research.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Research Lab ▸</a>
         <a href="./models.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Models &amp; Math ▸</a>
@@ -1307,9 +1308,11 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     docs_out.write_text(html)
     (reports_dir / "dashboard.html").write_text(html)
     from build_champion_page import build_champion_page
+    from build_client_page import build_client_page
     from build_models_page import build_models_page
     from build_research_page import build_research_page
     build_champion_page(reports_dir=reports_dir, docs_dir=docs_dir)
+    build_client_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_models_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_research_page(reports_dir=reports_dir, docs_dir=docs_dir)
     logger.info("Built upgraded v2 dashboard -> %s", docs_out)

@@ -186,6 +186,7 @@ def build_champion_page(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_D
     <div class="nav-strip mono">
       <a href="./overview.html">Overview</a>
       <a href="./index.html">Live Cockpit</a>
+      <a href="./client.html">Client Desk</a>
       <a class="active" href="./champion.html">Champion (97)</a>
       <a href="./research.html">Research Lab</a>
       <a href="./models.html">Model Guide &amp; Math</a>
