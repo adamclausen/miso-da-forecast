@@ -1,5 +1,5 @@
 {
-  "fetched_at_utc": "2026-12-29 13:08 UTC",
+  "fetched_at_utc": "2026-12-30 13:06 UTC",
   "alerts": [],
   "nng_notices": [
     {
@@ -22,21 +22,21 @@
   "headlines": [
     {
       "category": "MN / Upper Midwest",
-      "title": "Trump keeps Minnesota coal plant open amid its clean energy transition - MinnPost",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNRmd2RnREYVVLTlpTQjYwaTFpTUd6WExJNF9iS2FuQVAtQ2ZodlRwRWRET3FLd1NLMTBvb2F6eWhNU2FxVmx1SDAyWkVaaGhQRENtLWxOQWpjVDZENEN6TlBOUXFXN2QyMHpobDY4bk84NTRiZjU0bE9GRDY1LXQtTG5GSDBydXdtcWhWT19nQno4b2lWdE5LejlibURCY2lwZURHOWpUV2NrckQ0RlpzeXFubG54TnRmNmc?oc=5",
-      "published": "Tue, 22 Dec 2026 19:11"
-    },
-    {
-      "category": "MN / Upper Midwest",
-      "title": "Minnesota braces for up to 12 inches of snow, blizzard warning issued for south - Star Tribune",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOa2E5dkFyM1JiZGlIbHZVZFdUb2ttMUVMTGYxYU5ZYUlHcDNwN2RCanRONG5VbjVNbW9xeVpYeGpOVzhLUTFBaWV0c0F4Z0FaSjNxWTdibzdoVFJJVUYwSTVPV2dtdXp6NXkwd1pjVUNiXzBxOFpkU0lkdS1rZG9DdFBvb0N3R2k4R3NDNDljTVNuRlRiYzdjZ3JtQkRlOEk?oc=5",
-      "published": "Wed, 23 Dec 2026 08:36"
-    },
-    {
-      "category": "MN / Upper Midwest",
       "title": "I-35 reopens from Minnesota south into Iowa, after lengthy closure due to blizzard - MPR News",
       "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNOFhIYWFMWXlHcF95YmxyalJhQlpMZ3FCdFVDN3NNR0doMG9xQ21QUDdFd1UtV1pNZ3pPYi0xcXBsVTNSMXdmRi1vd1NISmJiT3doOFdEdjhGYVgtMGRNNW9NODVsc3ZRSW5FbXJ0bDZodlU2VXlmTHUtUHp4OU9YbHFxMl9uUUhyYm5sLWFQOGVDYm5QQndiaW5n?oc=5",
       "published": "Thu, 24 Dec 2026 17:40"
+    },
+    {
+      "category": "MN / Upper Midwest",
+      "title": "Minnesota weather: Blizzard, winter storm warnings through Thursday morning - FOX 9 Minneapolis-St. Paul",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOcG5IczE3T0sxRVhJMC1qWjdnVmJrdHluM2pSMHU5bVFFME50MFAxTTFXcEVqQ0t2RER3TXFNUmxxbjZHOTVWWG1JSTVjc1d4aW55NmJieTU1QTNPbmJ4MDRSN1FkeFZzUFNPY0pKbHBQZURRVEhQUHREY1k5OVVhME0zRVdyUU9BeVNrM001VThfaWvSAZgBQVVfeXFMT3RuUnJVMk1kdGpMSW1MQlFUQ0lybnRWZUZEQjFhejFMUHZ6bDltYnVuV1ZDbGR3S1lBMDdDaXlRREVRenRxdm16ZHhjMW85VGxzTTYybkc0RDl2YThMTFhyMVUyeTBQREF2X1BnbWdkYjFkWjJyWkRqX0NTQjlvUzBfdGtfaTA4OXdtU2hyRTZaYmpNUVBXWk8?oc=5",
+      "published": "Wed, 23 Dec 2026 14:00"
+    },
+    {
+      "category": "MN / Upper Midwest",
+      "title": "Winter storm to bring up to 12 inches of snow to Minnesota; Iowa closes I-35 ahead of blizzard - Bring Me The News",
+      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOX19sQTdWLXBkUGFhc1k0Qkxkak9hWUpnTlJnU1dfTlJaWVROcFF0T2NNOW01TGJfZGxvN3VQZzBPVmxXQ093Q1l2ZXhnZmlKcWRHUGZkQmIyN2g3WjZUWE9BU0tBdjYzVXhqcFhHbDJCdUYzbW9qcUZmVERQazNwMkRxSlhUZkJMaGo1N1cwczZTNGlVWjU1SVZDSzNZZmdBX2lBWG9YRDE4c1FFQkJkS0w1TExmNmVKTWYxcjh2TFlqTENtRXJxOTQ2Szk2cXR3N0VQYw?oc=5",
+      "published": "Wed, 23 Dec 2026 13:50"
     },
     {
       "category": "MISO Grid",
@@ -46,9 +46,9 @@
     },
     {
       "category": "MISO Grid",
-      "title": "MISO Indiana Hub average real-time power price (Week 53) - Coinbase",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE40MTE0ckk5NXlMRkJ3TXFYYWFnM3RRU1Vwemd5ZUxpdGVCdjRzbHVnc1FaZ1BrSDNlSm1rWkxYSnVEYnU1ZmZUQzE0elNSNlEtQnpYZ1hwYy1RZ3QxR3F3TEhGVzh4UEpSMVNta2Zn?oc=5",
-      "published": "Fri, 25 Dec 2026 22:00"
+      "title": "3 Ways to Buy Time-to-Power: Flexibility, Capital or Your Own Capacity, Across Six Grids - Substack",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQMElReVNJeFh6cmxYWHFSRWlhOXEwOVhyQkx1dHlWNGlWeWgwZ1pna1FRZldkeVJEbGR2eW1wSkxQaGtBbjhncGt0T1hfZGRFRlU3bU1QSUlybjltR2Z3T0hOV0NaTEpweVQwM05VZ3FsOW1IMGJIcW1zeXZrbWpJbw?oc=5",
+      "published": "Tue, 29 Dec 2026 15:30"
     },
     {
       "category": "MISO Grid",
@@ -58,21 +58,21 @@
     },
     {
       "category": "Gas / LNG / Macro",
+      "title": "TC Energy Could be Open to Return to B.C. LNG Pipeline Project as Global Gas Crunch Threatens - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNb3ZaVE5YekxXRjEyV3RCb0p5eGlzaVhSQXdFdl9NVGFTbkVvZTcybVZhbnhmWXpITHVtRjh3TE4wcXRsRXJIbUhZa2NYVFlYNERTdGpzbU9rcmlnbDd6d2gyc2lWTlpHbEoyNS1EZjFDSHVwb2NXbVB6OERUSjBZVXFxelU2U1pjZVFCdGRnWFRtcW4wWi1NZHBiTGxkQmM3aXR5aHRVWFAzVEY2Y05acVh1dmJwa1h5X3pJa1hEa0Y?oc=5",
+      "published": "Tue, 29 Dec 2026 22:12"
+    },
+    {
+      "category": "Gas / LNG / Macro",
       "title": "Europe's Russian LNG Ban Arrives With Gas Storage at Five-Year Low - Crude Oil Prices Today | OilPrice.com",
       "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOWkRfYmZwdU8yeXUtbUNPeVlJWWNiR0lwWm80Ny1pWHRYczlqTWRuUUZldUc1X1RGOWZMZ2FVbnAzeHFVbDdjYmtIclVzSS11VFJzMm5RQURqLUhvbzVXYWFGdmlmNHNQNTdDOGg1enBqOFdpMWJLOC1TbXltUDByY2hmcGllZnVLV1FzdmF6YmN5Mll2Y0x0eUNZNjBqUDlKeVB4OUJoSlA5aFJI0gGyAUFVX3lxTFBnUy1mUTlyWFlkZTRHSGc2VUU5MFJ4ZnQyMlR6SENGQTB6UU02b3FvRFEtWW9ENjhpakh6bmJ0NnJDd1d1UGYxWUJzdUFpLWtmZ0x6WjhScnFCNm9jZ3dGRUoybGRwU201NjFLeGVSaEFmaVRNakZzSVo4LUlaWWIzNENXUktmWXRyWEFQS0JhM1BzeENFdm1IR2pFbWZKXzZNaTAtR1RQdE1ob0FkNW1kYkE?oc=5",
       "published": "Mon, 28 Dec 2026 22:00"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Canada and the United States: Two Different NATURAL GAS Industries, One Stronger Integrated System \u2013 Special Report - EnergyNow.com",
-      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxOU3pISmZ1cFNxUjc2Q1ptdGx2QlNfMEFlVEJGRE1ySVFYc2I1UnlmOWk2UGV5d0tHcDNWdW9qSXlmN3RURDJvZ0RZY196TWRyWlgtMHFxSFR0bm1RYnEwUnYtR1UzQ3ctMm4wNHlVSXdhaEhna3hRVUE3WjVMeDRfR3RKSkRFeXJaVjB0dWFwWDdaX2h5bi02YlZPbjAwS3dzQ1JQUERKWUtMUzk0Wk5FREhqcE9HQ0g5TjlxTTk1d1dzMU04VlBVM1Y4Rlp4a1Y3UEYzelR5ZEZFQQ?oc=5",
-      "published": "Mon, 28 Dec 2026 22:35"
-    },
-    {
-      "category": "Gas / LNG / Macro",
-      "title": "New Fortress restores LNG output after three-month outage - Upstream Online",
-      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOZmFRMlE1Sk55czNYaUFOZk5RbVMxalQ4cHhhVGtmMk0zbjJQUHhjZFJLQV9DSVdzS2NUTGNTdFlkdzRpNkk1MXkyZTZib0p6eXJrc2pnV2dQUkhBUTM5RWs0RGkyOEE1SmpBYnY3VDdESk5LT0FQRjVFZFEzTHhQby1XLTJ4YjlkTFNFalBSSklFZUhpYkR4R2Q2ZW1aWE9wUWpPUkEyR292dklxOGJJVmp0bnFOWGY3?oc=5",
-      "published": "Tue, 29 Dec 2026 09:58"
+      "title": "EU natural gas storage levels lowest since 2012 - LNG Industry",
+      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOVGhQOGczSEJFaTlQNGtZS0txRlJsR2ZIOGxEd0JPYlF2Q3IzXzR2MkhJS2tUYUlKNFo3alJpMDJ6UVlrNDlzSl9wLVJFUE81dmZVSnBYSEhQWjA4WnN2aGQ0Y3ZHS0tmOVJBX3dxRE9RT1BkSzJVRlRGNmN0ZWVOeUREZVZLTENJNTRJM2o3bmtvZndvZTdPak9ENmg1R2h4cHc?oc=5",
+      "published": "Mon, 28 Dec 2026 13:08"
     }
   ]
 }
