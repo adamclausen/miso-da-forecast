@@ -6,5 +6,6 @@ operating_date,status,before_cutoff,active_hours,total_mw,exp_net_pnl,actual_net
 2026-12-27,settled,True,7,7.0,15.12,-0.46,3.5,41.62
 2026-12-28,settled,True,5,5.0,14.58,24.86,2.5,39.72
 2026-12-29,settled,True,13,13.0,41.58,-165.83,6.5,-254.91
-2026-12-30,pending,True,8,8.0,25.65,,,
+2026-12-30,settled,True,8,8.0,25.65,-104.23,4.0,-327.8
 2026-12-31,pending,True,12,12.0,55.95,,,
+2027-01-01,pending,True,24,24.0,95.51,,,
