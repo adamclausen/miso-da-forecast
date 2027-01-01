@@ -1,15 +1,7 @@
 {
-  "fetched_at_utc": "2026-12-31 13:05 UTC",
+  "fetched_at_utc": "2027-01-01 13:04 UTC",
   "alerts": [],
   "nng_notices": [
-    {
-      "notice_type": "Force Majeure",
-      "notice_id": "113390",
-      "subject": "UPDATE 16: RETURN TO SERVICE - FORCE MAJEURE - CARLTON AREA",
-      "posted": "12/22/2026 01:35 PM",
-      "effective": "12/22/2026 01:35 PM",
-      "url": "https://www.northernnaturalgas.com/informational-postings/notices/critical/"
-    },
     {
       "notice_type": "Operational Flow Order/Carlton Resolution",
       "notice_id": "112448",
@@ -22,15 +14,15 @@
   "headlines": [
     {
       "category": "MN / Upper Midwest",
-      "title": "I-35 reopens from Minnesota south into Iowa, after lengthy closure due to blizzard - MPR News",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNOFhIYWFMWXlHcF95YmxyalJhQlpMZ3FCdFVDN3NNR0doMG9xQ21QUDdFd1UtV1pNZ3pPYi0xcXBsVTNSMXdmRi1vd1NISmJiT3doOFdEdjhGYVgtMGRNNW9NODVsc3ZRSW5FbXJ0bDZodlU2VXlmTHUtUHp4OU9YbHFxMl9uUUhyYm5sLWFQOGVDYm5QQndiaW5n?oc=5",
-      "published": "Thu, 24 Dec 2026 17:40"
+      "title": "Minot pig iron plant secures air quality permit - North Dakota Monitor",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQYk9FbzRQQWdVNTZnWFRBbk54bmxZdkMtSFVzR3dzdkhmQ0NrWUFaVjl3QTZ0VkhSOURKeG9QbWltOFJRbFBYdG4xMXMwQTN5YV9HWXAtVFZMWVRFNmRDVFFHZmN4WFZITUtPYVRnZlZJc2JjQW5KNENtQVJCTWJsMjRfTjN4RWJVQ2lNMnQtM0hULWxn?oc=5",
+      "published": "Thu, 31 Dec 2026 20:40"
     },
     {
       "category": "MN / Upper Midwest",
-      "title": "Summary of the December 23rd and 24th, 2026 Winter Storm - National Weather Service (.gov)",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBNV01MUnZaLTlZdVliVmxiQ3JlaFhKdXdPWmcybjJpX1A2alVReUcwQ2lZSXVCUzdteFpJOFU1Snd1aWFyZThvVDNWUDRBYW1ScU5VY1ZsMzBUQzVXQVpCX0txWnJyNnktcEE?oc=5",
-      "published": "Thu, 24 Dec 2026 19:45"
+      "title": "Xcel Energy signs 20-year power deal for hyperscale data center requiring $8B in investment - The Business Journals",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOSmNJeTdCNGZmNFFicENpd21xMldUY19waFEyUVpIajVJV2plVDFPYkd5X0NJdHFHY1ctV2VPMVhTMTgzeUIzQ0p2eVl0eUxCUWFaQ0xmdVpQeTBzeVRuVnZMd3JnWExBTmlGT3E4aTJicXlSdFI1RkFkemU4OWF6OUJ3SEJFVjBkRjBleFR5MXFjSmpQOUJmc0c3VlphLS05cmppZg?oc=5",
+      "published": "Thu, 31 Dec 2026 17:35"
     },
     {
       "category": "MN / Upper Midwest",
@@ -40,15 +32,15 @@
     },
     {
       "category": "MISO Grid",
-      "title": "'Stretched to the limit': Heat wave prompts US electrical grid emergency - ABC News - Breaking News, Latest News and Videos",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNQWR6SWxnZk5VYWhkc0t2X0RmV1VIS3RPS1ZuTHN5c0tGcmoxcXBJR2t1N0tDS0dhQUNzcFZ3c1NmVVdqN0hFUmdHdGZmMGNlSFFMVG44WnBLbjl4RXlEbDlORGZQQ3Q0TjNkbVF2V3dSOGRHZ09XQ2dRWWNDMWpDd081Q0g2cUZjMFIzV0xTZF93bGhUN19zSFJB0gGfAUFVX3lxTE81RGtaZ1dyZ2t6U1dKc1NKZzg5dm5qNTI1S1h5cmNzNkpCaWVYbGFuZlRWNzM5UmZCSDhaSEhmZlc2Z1luRU4wd3NaRkNJNC1qalpuYXJrWlVCR2tYY3F5WUgxUHZBYjhWc1VvV3hWNjc3QXNfaHdPcVFBVnM4d05vUTJiNUV2SW1xRlA5SWoyRHJPQVltOUdnTlVodWVJYw?oc=5",
-      "published": "Tue, 29 Dec 2026 04:26"
+      "title": "When Can the Federal Government Issue Power Grid Emergency Orders? - Law Commentary",
+      "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1NVWFwVklDbk9NV3VrMk9xTnNzejhPbWRvaFlyLUlmelZ5TkVPU1kyMWlTOU9XRnNIa2ZsRHdrNTdyZXZuVmlxRFB1ZTluY29fUjA5cGowU01kTDc3cVlucEhLVG5wZjlvSVdpRE5xclRJMVZiNGlMNVlMRS1UYWM?oc=5",
+      "published": "Thu, 31 Dec 2026 23:38"
     },
     {
       "category": "MISO Grid",
-      "title": "MISO Indiana Hub average real-time power price (Week 53) - Coinbase",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE40MTE0ckk5NXlMRkJ3TXFYYWFnM3RRU1Vwemd5ZUxpdGVCdjRzbHVnc1FaZ1BrSDNlSm1rWkxYSnVEYnU1ZmZUQzE0elNSNlEtQnpYZ1hwYy1RZ3QxR3F3TEhGVzh4UEpSMVNta2Zn?oc=5",
-      "published": "Fri, 25 Dec 2026 22:00"
+      "title": "3 Ways to Buy Time-to-Power: Flexibility, Capital or Your Own Capacity, Across Six Grids - Substack",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQMElReVNJeFh6cmxYWHFSRWlhOXEwOVhyQkx1dHlWNGlWeWgwZ1pna1FRZldkeVJEbGR2eW1wSkxQaGtBbjhncGt0T1hfZGRFRlU3bU1QSUlybjltR2Z3T0hOV0NaTEpweVQwM05VZ3FsOW1IMGJIcW1zeXZrbWpJbw?oc=5",
+      "published": "Tue, 29 Dec 2026 15:30"
     },
     {
       "category": "MISO Grid",
@@ -58,21 +50,21 @@
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Can Natural Gas Erase Its Storage Surplus Before Spring? - Natural Gas Intelligence",
-      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPandlaHFhbGl3ajhnMVRiWEY4UUlSY0h2LTlKR2k4UkxlTzVBZHNYSjlzQW9QeURkTmFia3hQdkJHYVNhNnpsQ1B3RjR6TEE5eWpkNG5nN3VkZXFWR1hwMjVWb2R3dVRHR1VVOVdOZ3dUelVtc0FrQjUwd0tyM2pZSmM3SmlEVEU4QjJySHY3S01iMTQ?oc=5",
-      "published": "Wed, 30 Dec 2026 19:16"
+      "title": "Storage Miss Sparks No New Year\u2019s Eve Fireworks for Natural Gas Futures - Natural Gas Intelligence",
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQYlR6WTFJMEJPLVdrNDdqQUVBWWFsaHZDWF9FSFNWWjVEWFA4STFtNGlMSVZMMDN6VzRaRG8yWEdxSDZLUDFfZWUySTE0RE1lcE45MjlORW1jeEJuMXAtSUdVb0QzSUFETF9XejlmN05BbDFQRW5MbVZ2U2hKWXZ2STNuYzFJQzVmcGtpUVhhdnl5YmF0eFJtMVpDcTdxZE43NmRaLVlLYw?oc=5",
+      "published": "Thu, 31 Dec 2026 20:19"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Natural Gas Eyes $2.60 Support Ahead of EIA Storage Data - FXEmpire",
-      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOclZiLW5ENENaNG5ValoxbllwQXJMWkFBODFueUU1ODY0bHU1SHM5Ui0zekk1OEZoSnk0SVBxNUhjNXFsaXFRSEt0TFNEc3hxVXREbjVTVnQtMFlUYlBNUWdOaDJEU2h5Q1hLa0ZHUFNCWDNleGNSOXdNOVlGZi1ETWRFS2VES3pxdUNobUE4MlFGZWJwYV9jUmJqOTl2M1FnU24waTgyQzRhZw?oc=5",
-      "published": "Thu, 31 Dec 2026 12:57"
+      "title": "Europe\u2019s Last Russian LNG Contracts End \u2013 Ukraine Pitches 30 Billion Cubic Meters of Storage as Backup - Kyiv Post",
+      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE41bWt5eXJtOThjeWYtMWx2YWFmcTRycGNxRy1FZWNnSVVFYUpMZUF0bzZPRjNSZUlVbWItZmlyYzZMSHlEazFCSUJZQQ?oc=5",
+      "published": "Fri, 01 Jan 2027 12:48"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "European Gas to End Turbulent Year With War Risks Still Dominant - Bloomberg.com",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPUmYydzVwM1lIRzkwX0lSWDIwNHhZQW9aNHZ6SmVTRWloUUlxSm0tREJudVZsaE54WGVlSkFnbHl0cjF3UTBEV05iMy0yLTNXaDJuV21hZHd6TkNXMW4zRlpvcGpYdFNXUlBkbkduT3JiVlpyTGtoRk5tblFrS2xUUlBNVWlTWnJYLUZ4WFhsWHBxUmd2VDl6Sl9PV2J5RHRZWm9GMmF0N1pEVGRDUXN4NTdxcWxWQQ?oc=5",
-      "published": "Thu, 31 Dec 2026 08:40"
+      "title": "ENERGY NORTH: Germany, Canada to Sign Major LNG Deal as Europe Seeks Energy Security - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNQ3AzRXZHYmVYOUo0VFpNcEZJSmdwX1NFaXRDdWs1RTZxa2hmM0VfUXFJVklZQWVMeThDZTZnMzRKOTdUS2pDVzFGT3V5OEVLeWlDZVpVQm1PdmQ1bm1HbDlSUHB0cllyWS01c3lqM2JDNjNsc3IxZHhaX29WcDJfUTN1MEdIOTVEODNYZ2FtNng4d2RyNlFMZ0hjQUdGUDRaT2c?oc=5",
+      "published": "Thu, 31 Dec 2026 15:15"
     }
   ]
 }
