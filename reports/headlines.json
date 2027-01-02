@@ -1,5 +1,5 @@
 {
-  "fetched_at_utc": "2027-01-01 13:04 UTC",
+  "fetched_at_utc": "2027-01-02 12:58 UTC",
   "alerts": [],
   "nng_notices": [
     {
@@ -14,6 +14,12 @@
   "headlines": [
     {
       "category": "MN / Upper Midwest",
+      "title": "Trump admin halts closure of Minnesota coal-fired electrical plant unit - FOX 9 Minneapolis-St. Paul",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPQk91aGE3N2o2NFlRdzdnLUl1dXNEcmhiWS1KcXN4aXU1c194cWZjRVR5V2ZiVU5GbzhVLTI5WFpjTVBfSjVlQ3VwZFA1YkNlOVBrVEk4MFJWbmlrQW9TZ3BOdlNHMGJ2cjlyMUFPbkwwQ3hmS2pUQzlTYl80LVJ4QVpPZC1GcThMYnB0WDllVjc0ZUlYaVctYkVR0gGfAUFVX3lxTE9HM0V2VkRUSTU2cGt3WDJFUDBQTXNBYy11bmQ0Y1cyOEo5LWRVeGdfLW9WMkNfTHRlbE5zR2Z0MVkybmZMRndHVmVwdXdUOGRsX1lTajZ1b2FSZjl1cG05Z2VwcXFFWUtVa2dRY0dGT0FHenc5SlcySXhPRGhYRTRqMXQzNVB1NUFFSzBjNW1LcEdnbloyanBaMHBSZTJQaw?oc=5",
+      "published": "Thu, 31 Dec 2026 00:11"
+    },
+    {
+      "category": "MN / Upper Midwest",
       "title": "Minot pig iron plant secures air quality permit - North Dakota Monitor",
       "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQYk9FbzRQQWdVNTZnWFRBbk54bmxZdkMtSFVzR3dzdkhmQ0NrWUFaVjl3QTZ0VkhSOURKeG9QbWltOFJRbFBYdG4xMXMwQTN5YV9HWXAtVFZMWVRFNmRDVFFHZmN4WFZITUtPYVRnZlZJc2JjQW5KNENtQVJCTWJsMjRfTjN4RWJVQ2lNMnQtM0hULWxn?oc=5",
       "published": "Thu, 31 Dec 2026 20:40"
@@ -25,12 +31,6 @@
       "published": "Thu, 31 Dec 2026 17:35"
     },
     {
-      "category": "MN / Upper Midwest",
-      "title": "Trump admin halts closure of Minnesota coal-fired electrical plant unit - FOX 9 Minneapolis-St. Paul",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPQk91aGE3N2o2NFlRdzdnLUl1dXNEcmhiWS1KcXN4aXU1c194cWZjRVR5V2ZiVU5GbzhVLTI5WFpjTVBfSjVlQ3VwZFA1YkNlOVBrVEk4MFJWbmlrQW9TZ3BOdlNHMGJ2cjlyMUFPbkwwQ3hmS2pUQzlTYl80LVJ4QVpPZC1GcThMYnB0WDllVjc0ZUlYaVctYkVR0gGfAUFVX3lxTE9HM0V2VkRUSTU2cGt3WDJFUDBQTXNBYy11bmQ0Y1cyOEo5LWRVeGdfLW9WMkNfTHRlbE5zR2Z0MVkybmZMRndHVmVwdXdUOGRsX1lTajZ1b2FSZjl1cG05Z2VwcXFFWUtVa2dRY0dGT0FHenc5SlcySXhPRGhYRTRqMXQzNVB1NUFFSzBjNW1LcEdnbloyanBaMHBSZTJQaw?oc=5",
-      "published": "Thu, 31 Dec 2026 00:11"
-    },
-    {
       "category": "MISO Grid",
       "title": "When Can the Federal Government Issue Power Grid Emergency Orders? - Law Commentary",
       "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1NVWFwVklDbk9NV3VrMk9xTnNzejhPbWRvaFlyLUlmelZ5TkVPU1kyMWlTOU9XRnNIa2ZsRHdrNTdyZXZuVmlxRFB1ZTluY29fUjA5cGowU01kTDc3cVlucEhLVG5wZjlvSVdpRE5xclRJMVZiNGlMNVlMRS1UYWM?oc=5",
@@ -38,9 +38,9 @@
     },
     {
       "category": "MISO Grid",
-      "title": "3 Ways to Buy Time-to-Power: Flexibility, Capital or Your Own Capacity, Across Six Grids - Substack",
-      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQMElReVNJeFh6cmxYWHFSRWlhOXEwOVhyQkx1dHlWNGlWeWgwZ1pna1FRZldkeVJEbGR2eW1wSkxQaGtBbjhncGt0T1hfZGRFRlU3bU1QSUlybjltR2Z3T0hOV0NaTEpweVQwM05VZ3FsOW1IMGJIcW1zeXZrbWpJbw?oc=5",
-      "published": "Tue, 29 Dec 2026 15:30"
+      "title": "SEEKING CLARITY: Data Center Builders Seek Clarity on Rules in Largest US Grid - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNMGRkRHZVUnhVQWZnb2w4RURVbTFQSE9wWjNjMlFMUHZCNGJfbVloZ01mS2J3YUNJQV9FTDFDUzFuNVZTRWsyQ2dpX1R3YmNOR21pZENxcjJNNDctV0swWENuM2lYYi02eHlNQ25oelY1a0RXYU1vUktUb2dXVk1OckJuQnlaUUVyRWY4R3ZzSm5KVXlWU2ln?oc=5",
+      "published": "Fri, 01 Jan 2027 14:09"
     },
     {
       "category": "MISO Grid",
@@ -50,21 +50,21 @@
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "Storage Miss Sparks No New Year\u2019s Eve Fireworks for Natural Gas Futures - Natural Gas Intelligence",
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQYlR6WTFJMEJPLVdrNDdqQUVBWWFsaHZDWF9FSFNWWjVEWFA4STFtNGlMSVZMMDN6VzRaRG8yWEdxSDZLUDFfZWUySTE0RE1lcE45MjlORW1jeEJuMXAtSUdVb0QzSUFETF9XejlmN05BbDFQRW5MbVZ2U2hKWXZ2STNuYzFJQzVmcGtpUVhhdnl5YmF0eFJtMVpDcTdxZE43NmRaLVlLYw?oc=5",
-      "published": "Thu, 31 Dec 2026 20:19"
+      "title": "Natural Gas Storage Glut Deepens, Sub-$2 Spring Prices in Sight - Natural Gas Intelligence",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPbkk4U1MzT3EzT3hIaEZTZ2lZaTY0T0lhSjVsUjV4bGNybzByTzdpdVJsU0JMdndEbm9XVzdPQ1RHc2dSQ1hCRFFyZnp4TExUSHhWVWZUUVpCNmgzSU5rYU8yT0ZLUVVXczEtSW51UXV6MEQ0LUdKdC1mWlFIVFpQcXhKalBZOFJadG54RnVhYmN6N1RxeU5sZkRiTQ?oc=5",
+      "published": "Thu, 31 Dec 2026 16:56"
     },
     {
       "category": "Gas / LNG / Macro",
       "title": "Europe\u2019s Last Russian LNG Contracts End \u2013 Ukraine Pitches 30 Billion Cubic Meters of Storage as Backup - Kyiv Post",
       "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE41bWt5eXJtOThjeWYtMWx2YWFmcTRycGNxRy1FZWNnSVVFYUpMZUF0bzZPRjNSZUlVbWItZmlyYzZMSHlEazFCSUJZQQ?oc=5",
-      "published": "Fri, 01 Jan 2027 12:48"
+      "published": "Fri, 01 Jan 2027 15:03"
     },
     {
       "category": "Gas / LNG / Macro",
-      "title": "ENERGY NORTH: Germany, Canada to Sign Major LNG Deal as Europe Seeks Energy Security - EnergyNow.com",
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNQ3AzRXZHYmVYOUo0VFpNcEZJSmdwX1NFaXRDdWs1RTZxa2hmM0VfUXFJVklZQWVMeThDZTZnMzRKOTdUS2pDVzFGT3V5OEVLeWlDZVpVQm1PdmQ1bm1HbDlSUHB0cllyWS01c3lqM2JDNjNsc3IxZHhaX29WcDJfUTN1MEdIOTVEODNYZ2FtNng4d2RyNlFMZ0hjQUdGUDRaT2c?oc=5",
-      "published": "Thu, 31 Dec 2026 15:15"
+      "title": "US Natural Gas Storage Capacity Rises in 2025, Says EIA - EnergyNow.com",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPZVh3dDR2TVVpNDNFSkRwdDZISFJHZFFZVk1uYkd4dTRGY21TMXMyNzRORDNHLXVrS0pLYllETFYxRmYzbmtxZU84Zno2ZWRLSjRSdUJnSld5SXRJLVFlQ3UweGdzalFCOEFCcTdJSTNPQ0U0V2tqSkpKQU5fSTdSOVoxeUg1WXBkRUh2T0xR?oc=5",
+      "published": "Fri, 01 Jan 2027 14:28"
     }
   ]
 }

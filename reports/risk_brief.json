@@ -1,6 +1,6 @@
 {
   "level": "AMBER",
-  "source": "rule-based (gemini-flash-latest ReadTimeout)",
-  "summary": "Elevated caution for 2027-01-02: NNG Operational Flow Order/Carlton Resolution active in Twin Cities/region (1 risk-flagged headlines, 1 active NNG notice(s)). Models still favor evening INC bids (Model A: 6 hrs, Ensemble: 10 hrs)\u2014monitor for unexpected outages, OFOs, or congestion.",
-  "generated_at_utc": "2027-01-01 13:05 UTC"
+  "source": "gemini-3.6-flash",
+  "summary": "An active NNG Carlton Resolution Obligation presents localized pipeline constraint risks for Minnesota gas-fired generation. While NWS weather alerts remain clear, gas pipeline restrictions introduce potential Real-Time price spike risks for Day-Ahead INC positions.",
+  "generated_at_utc": "2027-01-02 12:58 UTC"
 }

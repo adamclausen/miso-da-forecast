@@ -1,11 +1,11 @@
 {
-  "scored_rows": 240,
-  "scored_days": 10,
+  "scored_rows": 264,
+  "scored_days": 11,
   "baseline_oof_mae": 10.322,
-  "live_mae": 4.162,
-  "trailing_14d_mae": 4.162,
-  "live_coverage_80": 0.858,
-  "before_cutoff_pct": 80.0,
+  "live_mae": 4.431,
+  "trailing_14d_mae": 4.431,
+  "live_coverage_80": 0.826,
+  "before_cutoff_pct": 81.8,
   "drift_alert": false,
   "drift_message": "Forecast accuracy within normal range."
 }
