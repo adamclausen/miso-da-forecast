@@ -389,6 +389,43 @@ def build_overview_page(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_D
     </div>
 
     <div class="card">
+      <h2>What a Real Trading Desk Would Also Have</h2>
+      <p>
+        Everything here runs on free public data so I can learn the market and test ideas honestly.
+        In a real trading seat, a firm would layer in a few extra inputs that sit behind expensive
+        vendor licenses or grid-security rules:
+      </p>
+      <div class="grid-3">
+        <div class="subbox">
+          <h3>Live Generator Telemetry</h3>
+          <p>
+            Paid feeds (like Wood Mackenzie/Genscape or Yes Energy) showing real-time plant output
+            and sudden unit trips before they show up in public outage reports.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>Local Intraday Gas Pricing</h3>
+          <p>
+            Live regional natural gas quotes (e.g., Northern Ventura or Demarc via ICE, Platts, or NGI),
+            rather than lagged national Henry Hub spot prices.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>Transmission Switching Data</h3>
+          <p>
+            Restricted grid-security (CEII) info covering live line outages and switching plans that
+            can trigger sudden congestion swings before Day-Ahead clears.
+          </p>
+        </div>
+      </div>
+      <p style="margin-top:10px; font-size:0.78rem; color:#8590a6;">
+        Knowing what I <i>can&rsquo;t</i> see keeps expectations realistic—especially during surprise intraday swings.
+        The one pro-style input that <b>is</b> free is multi-member weather ensemble forecasts, which are on deck
+        to explore once this live test wraps up.
+      </p>
+    </div>
+
+    <div class="card">
       <h2>How It's Built</h2>
       <p>
         Built lean with zero paid servers or proprietary data feeds—focused on understanding the market

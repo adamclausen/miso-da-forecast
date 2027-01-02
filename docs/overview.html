@@ -122,7 +122,7 @@
         <h1>Project Overview — MISO Day-Ahead Virtual Trading Desk</h1>
         <div class="meta">Walkthrough of the goal, position logic, model inputs, live strategies, and risk framework · <code>MINN.HUB</code></div>
       </div>
-      <div class="meta mono">STATIC · 2026-12-30 19:00 UTC</div>
+      <div class="meta mono">STATIC · 2027-01-02 18:09 UTC</div>
     </header>
 
     <div class="nav-strip mono">
@@ -148,7 +148,7 @@
         runs four strategies side by side, and logs paper trades with zero future peeking—so I can evaluate
         ideas honestly on live settlements instead of trusting a backtest on paper.
       </p>
-      <p style="font-size:0.8rem; color:#9ca3af;">Running live every morning with <b>7 settled days</b> logged so far (early leader: <b>Model D (Solar+Outages)</b> at <span class='mono' style='color:#34d399;'>+$9.01</span>).</p>
+      <p style="font-size:0.8rem; color:#9ca3af;">Running live every morning with <b>10 settled days</b> logged so far (early leader: <b>Ensemble (AD)</b> at <span class='mono' style='color:#34d399;'>−$175.40</span>).</p>
     </section>
 
     <div class="kpis">
@@ -331,6 +331,43 @@
         <li><b>Killing ideas that don't earn their spot:</b> I tested adding Louisiana and Michigan hubs, splitting up/down spike alarms, layering weather-model disagreement, and adding DA binding constraints. Anything that hurt performance—or gave up too much return for marginal smoothing—stayed offline.</li>
         <li><b>Current phase — live validation:</b> All four strategies are frozen and running automatically every morning. Next milestone is <b>30–60 true live days</b> (including at least 1–2 real spike events) before adjusting any live rules.</li>
       </ul>
+    </div>
+
+    <div class="card">
+      <h2>What a Real Trading Desk Would Also Have</h2>
+      <p>
+        Everything here runs on free public data so I can learn the market and test ideas honestly.
+        In a real trading seat, a firm would layer in a few extra inputs that sit behind expensive
+        vendor licenses or grid-security rules:
+      </p>
+      <div class="grid-3">
+        <div class="subbox">
+          <h3>Live Generator Telemetry</h3>
+          <p>
+            Paid feeds (like Wood Mackenzie/Genscape or Yes Energy) showing real-time plant output
+            and sudden unit trips before they show up in public outage reports.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>Local Intraday Gas Pricing</h3>
+          <p>
+            Live regional natural gas quotes (e.g., Northern Ventura or Demarc via ICE, Platts, or NGI),
+            rather than lagged national Henry Hub spot prices.
+          </p>
+        </div>
+        <div class="subbox">
+          <h3>Transmission Switching Data</h3>
+          <p>
+            Restricted grid-security (CEII) info covering live line outages and switching plans that
+            can trigger sudden congestion swings before Day-Ahead clears.
+          </p>
+        </div>
+      </div>
+      <p style="margin-top:10px; font-size:0.78rem; color:#8590a6;">
+        Knowing what I <i>can&rsquo;t</i> see keeps expectations realistic—especially during surprise intraday swings.
+        The one pro-style input that <b>is</b> free is multi-member weather ensemble forecasts, which are on deck
+        to explore once this live test wraps up.
+      </p>
     </div>
 
     <div class="card">
