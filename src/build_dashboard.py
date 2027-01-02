@@ -1090,15 +1090,16 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
       <span>HUB: <b style="color:#e5e7eb;">MINN.HUB</b></span>
       <span>HH GAS: <b style="color:#e5e7eb;">{latest_gas_str}</b></span>
       <span>DA CUTOFF: <b style="color:#e5e7eb;">09:30 CT</b></span>
-      <span style="margin-left:auto; display:inline-flex; gap:12px; align-items:center;">
-        <a href="./overview.html" style="color:#34d399; text-decoration:none; font-weight:500;">Overview</a>
-        <a href="./index.html" style="color:#60a5fa; text-decoration:none; font-weight:600;">Cockpit</a>
-        <a href="./client.html" style="color:#34d399; text-decoration:none; font-weight:500;">Client Desk</a>
-        <a href="./champion.html" style="color:#fbbf24; text-decoration:none; font-weight:500;">Champion (97) ▸</a>
-        <a href="./research.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Research Lab ▸</a>
-        <a href="./models.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Models &amp; Math ▸</a>
-        <a href="./learn.html" style="color:#cbd5e1; text-decoration:none; font-weight:500;">Study Guide ▸</a>
-        <a href="./models.html#evolution" style="color:#9ca3af; text-decoration:none; font-weight:500;">Changelog ▸</a>
+      <span style="margin-left:auto; display:inline-flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <a href="./overview.html" style="color:#34d399; text-decoration:none; font-weight:500; white-space:nowrap;">Overview</a>
+        <a href="./index.html" style="color:#60a5fa; text-decoration:none; font-weight:600; white-space:nowrap;">Cockpit</a>
+        <a href="./yesterday.html" style="color:#fbbf24; text-decoration:none; font-weight:500; white-space:nowrap;">Debrief</a>
+        <a href="./client.html" style="color:#34d399; text-decoration:none; font-weight:500; white-space:nowrap;">Client Desk</a>
+        <a href="./champion.html" style="color:#fbbf24; text-decoration:none; font-weight:500; white-space:nowrap;">Champion (97) ▸</a>
+        <a href="./research.html" style="color:#cbd5e1; text-decoration:none; font-weight:500; white-space:nowrap;">Research Lab ▸</a>
+        <a href="./models.html" style="color:#cbd5e1; text-decoration:none; font-weight:500; white-space:nowrap;">Models &amp; Math ▸</a>
+        <a href="./learn.html" style="color:#cbd5e1; text-decoration:none; font-weight:500; white-space:nowrap;">Study Guide ▸</a>
+        <a href="./models.html#evolution" style="color:#9ca3af; text-decoration:none; font-weight:500; white-space:nowrap;">Changelog ▸</a>
       </span>
     </div>
     {brief_html}
@@ -1128,7 +1129,7 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
         <div class="value">${comp_m['mae']:.2f} MAE</div>
         <div class="sub">80% Cov: {comp_m['coverage_80']*100:.1f}% · SpikeRec: {comp_m['spike_recall']*100:.1f}% · <span class="btn-link">Details ▸</span></div>
       </div>
-      <div class="kpi kpi-click" onclick="openModal('yd-modal')" title="Click to inspect yesterday's settled bids">
+      <div class="kpi kpi-click" onclick="window.location.href='./yesterday.html'" title="Open yesterday's morning debrief one-pager">
         {yd_tile_html}
       </div>
     </div>
@@ -1311,10 +1312,12 @@ def build_dashboard(reports_dir: Path = REPORTS_DIR, docs_dir: Path = DOCS_DIR) 
     from build_client_page import build_client_page
     from build_models_page import build_models_page
     from build_research_page import build_research_page
+    from build_yesterday_page import build_yesterday_page
     build_champion_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_client_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_models_page(reports_dir=reports_dir, docs_dir=docs_dir)
     build_research_page(reports_dir=reports_dir, docs_dir=docs_dir)
+    build_yesterday_page(reports_dir=reports_dir, docs_dir=docs_dir)
     logger.info("Built upgraded v2 dashboard -> %s", docs_out)
     return docs_out
 

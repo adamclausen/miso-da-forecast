@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yesterday's Debrief (2027-01-01) — MISO MINN.HUB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: #0c0e14; color: #e5e7eb;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13.5px; line-height: 1.56;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 18px 40px; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 10px; border-bottom: 1px solid #1e2430; padding-bottom: 8px; margin-bottom: 10px;
+    }
+    h1 { font-size: 1.14rem; margin: 0; font-weight: 700; color: #f3f4f6; }
+    h2 { font-size: 0.92rem; margin: 0 0 8px; font-weight: 600; color: #f3f4f6; }
+    p { margin: 0 0 8px; color: #cbd5e1; }
+    p:last-child { margin-bottom: 0; }
+    .meta { color: #788296; font-size: 0.75rem; }
+    .nav-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 6px 12px; margin-bottom: 12px; background: #111520;
+      border: 1px solid #1e2430; border-radius: 4px; font-size: 0.74rem;
+    }
+    .nav-strip a { color: #9ca3af; text-decoration: none; padding: 2px 7px; border-radius: 3px; font-weight: 500; white-space: nowrap; }
+    .nav-strip a:hover { color: #f3f4f6; background: #1a2130; }
+    .nav-strip a.active { color: #fbbf24; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); font-weight: 600; }
+    .story {
+      background: linear-gradient(135deg, #131926 0%, #10141f 100%);
+      border: 1px solid #243044; border-left: 3px solid #f59e0b;
+      border-radius: 5px; padding: 16px 18px; margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 3px; margin-bottom: 7px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.67rem; font-weight: 700; letter-spacing: 0.05em;
+    }
+    .b-green { color: #34d399; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); }
+    .b-red { color: #f87171; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); }
+    .b-amber { color: #fbbf24; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 780px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: #131722; border: 1px solid #1e2430; border-radius: 4px; padding: 11px 13px; }
+    .kpi .lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: #788296; }
+    .kpi .val { font-family: 'JetBrains Mono', monospace; font-size: 1.15rem; font-weight: 600; color: #f3f4f6; margin-top: 2px; }
+    .kpi .sub { font-size: 0.7rem; color: #8590a6; margin-top: 2px; }
+    .pos { color: #34d399 !important; }
+    .neg { color: #f87171 !important; }
+    .card { background: #131722; border: 1px solid #1e2430; border-radius: 4px; padding: 14px 16px; margin-bottom: 12px; }
+    .scroll-x { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid #1a202e; white-space: nowrap; }
+    th { color: #788296; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; font-weight: 600; }
+    .t-hi { color: #fbbf24; background: rgba(245,158,11,0.12); }
+    .t-mid { color: #93c5fd; background: rgba(59,130,246,0.12); }
+    .t-low { color: #9ca3af; background: rgba(156,163,175,0.12); }
+    details summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; color: #f3f4f6; }
+    footer { color: #4b5563; font-size: 0.72rem; text-align: center; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Yesterday's Morning Debrief — 2027-01-01</h1>
+        <div class="meta">Plain-English recap of yesterday's settlement, what moved the grid vs. 2026-12-31, and how each model reacted · <code>MINN.HUB</code></div>
+      </div>
+      <div class="meta mono">UPD 2027-01-02 18:16 UTC</div>
+    </header>
+
+    <div class="nav-strip mono">
+      <a href="./overview.html">Overview</a>
+      <a href="./index.html">Live Cockpit</a>
+      <a class="active" href="./yesterday.html">Yesterday's Debrief</a>
+      <a href="./client.html">Client Desk</a>
+      <a href="./champion.html">Champion (97)</a>
+      <a href="./research.html">Research Lab</a>
+      <a href="./models.html">Model Guide &amp; Math</a>
+      <a href="./learn.html">Study Guide</a>
+    </div>
+
+    <section class="story">
+      <span class="badge b-amber">FLAT / CHOPPY DAY · 2027-01-01</span>
+      <p>Day-Ahead and Real-Time finished almost dead even (<b>+$0.36/MWh</b> avg spread, 16/24 hours green for INC) — mostly a fee-drag scratch.</p>
+      <p>Almost all of the move came from <b>system-wide energy prices</b> (<code>+$35.08</code> energy vs. <code>−$4.50</code> local Minnesota congestion).</p>
+      <p>Comparing against 2026-12-31: MISO North wind <b>dropped sharply 67%</b> (8,225 → 2,748 MW), Minnesota demand <b>eased 8%</b> (12,120 → 11,199 MW), forced/unplanned outages <b>fell by 1,809 MW</b>.</p>
+      <p><b>Ensemble (AD)</b> led the day at <b>−$2.09</b>. Our lead <b>Ensemble</b> sized at <b>0.61 MW</b> (from D&minus;2 swings of $12.14) and finished <b>−$2.09</b> — beat blind <code>Always INC</code> (−$3.42) by <b>+$1.33</b>.</p>
+      <p style="margin-top:8px; font-size:0.79rem; color:#93c5fd;">
+        <b>Local vs. Midwest-Wide:</b> <b>MINN</b>: +$0.36/MWh &nbsp;&middot;&nbsp; <b>ILLINOIS</b>: +$1.85/MWh &nbsp;&middot;&nbsp; <b>INDIANA</b>: +$1.43/MWh &nbsp;—&nbsp; <span style="color:#9ca3af;">Hubs diverged &mdash; local weather, wind, or congestion drove differences.</span>
+      </p>
+    </section>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="lbl">Model A (Base)</div>
+        <div class="val neg">−$3.42</div>
+        <div class="sub">24 active hrs · 62% win · 1.0 MW</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Model D (Solar+Outages)</div>
+        <div class="val neg">−$7.79</div>
+        <div class="sub">19 active hrs · 58% win · 1.0 MW</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Ensemble (AD · Vol-Sized)</div>
+        <div class="val neg">−$2.09</div>
+        <div class="sub">24 active hrs · 62% win · 0.61 MW</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Always INC (24h Blind)</div>
+        <div class="val neg">−$3.42</div>
+        <div class="sub">Fee: $0.50/MWh · 16/24 green hrs</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>What Moved the Market (2027-01-01 vs. 2026-12-31)</h2>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Factor</th><th>2027-01-01</th><th>2026-12-31</th><th>Change</th><th>Impact</th></tr></thead>
+          <tbody><tr><td><b>MISO North Wind</b></td><td class='mono'>2,748 MW avg (low 930)</td><td class='mono' style='color:#8590a6;'>8,225 MW</td><td class='mono'>-67%</td><td><span class='tag t-hi'>Big Move</span></td></tr><tr><td><b>MISO North Solar (peak)</b></td><td class='mono'>482 MW</td><td class='mono' style='color:#8590a6;'>578 MW</td><td class='mono'>-17%</td><td><span class='tag t-mid'>Moderate</span></td></tr><tr><td><b>Minnesota Load (LRZ1)</b></td><td class='mono'>11,199 MW avg (peak 12,373)</td><td class='mono' style='color:#8590a6;'>12,120 MW</td><td class='mono'>-7.6%</td><td><span class='tag t-mid'>Moderate</span></td></tr><tr><td><b>Forced + Unplanned Outages</b></td><td class='mono'>2,992 MW avg</td><td class='mono' style='color:#8590a6;'>4,801 MW</td><td class='mono'>-1,809 MW</td><td><span class='tag t-hi'>Big Move</span></td></tr><tr><td><b>Twin Cities Temp (KMSP)</b></td><td class='mono'>31&deg;F avg (30&ndash;33&deg;F)</td><td class='mono' style='color:#8590a6;'>29&deg;F</td><td class='mono'>+2&deg;F</td><td><span class='tag t-low'>Steady</span></td></tr><tr><td><b>Energy (MEC) vs. Cong. (MCC)</b></td><td class='mono'>MEC +$35.08 / MCC −$4.50</td><td class='mono' style='color:#8590a6;'>Day sum</td><td class='mono'>Spread split</td><td><span class='tag t-low'>Key Driver</span></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hourly Day-Ahead vs. Real-Time Prices (2027-01-01)</h2>
+      <div style="height:300px; width:100%;">                        <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-3.7.0.min.js" integrity="sha256-jvTGqxNp8AGWEcvNLVuKr+8j5dGe9Yw51LQkmDH+IYA=" crossorigin="anonymous"></script>                <div id="b503bba1-10fc-4d30-af29-a14081fe21d4" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("b503bba1-10fc-4d30-af29-a14081fe21d4")) {                    Plotly.newPlot(                        "b503bba1-10fc-4d30-af29-a14081fe21d4",                        [{"hovertemplate":"Spread: $%{y:+.2f}\u002fMWh\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["rgba(52,211,153,0.45)","rgba(248,113,113,0.45)","rgba(248,113,113,0.45)","rgba(248,113,113,0.45)","rgba(248,113,113,0.45)","rgba(248,113,113,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(248,113,113,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(52,211,153,0.45)","rgba(248,113,113,0.45)","rgba(52,211,153,0.45)","rgba(248,113,113,0.45)","rgba(52,211,153,0.45)"]},"name":"Spread (DA\u2212RT)","x":["23:00","00:00","01:00","02:00","03:00","04:00","05:00","06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"],"y":{"dtype":"f8","bdata":"eBSuR+F6AEBQ4XoUrkf9v4TrUbgehRvASOF6FK5HEMCwR+F6FK4QwAAghetRuJ6\u002fIIXrUbge7T+wR+F6FK4DQMAehetRuP4\u002fyPUoXI\u002fCD8BwZmZmZmb6P+hRuB6F6wNAoHA9Ctej+D\u002fgo3A9CtfrP4C4HoXrUcg\u002fMFyPwvUoAEAghetRuB4NQMzMzMzMzBVAAAAAAAAAAkAghetRuB7tP3A9CtejcPm\u002fAK5H4XoU7j+A61G4HoXbvwAAAAAAAAJA"},"yaxis":"y2","type":"bar"},{"hovertemplate":"DA: $%{y:.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#60a5fa","width":2.2},"name":"Day-Ahead LMP","x":["23:00","00:00","01:00","02:00","03:00","04:00","05:00","06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"],"y":{"dtype":"f8","bdata":"UrgehevROkCuR+F6FO45QAAAAAAAADlAmpmZmZlZOUA9CtejcD05QGZmZmZm5jlA9ihcj8I1O0ApXI\u002fC9ag9QPYoXI\u002fCdT9AzczMzMyMPEBxPQrXo3A7QI\u002fC9ShczztAPQrXo3A9O0AAAAAAAAA7QJqZmZmZWTpAmpmZmZlZO0BxPQrXozA+QFK4HoXrkUFACtejcD2KP0CPwvUoXI88QI\u002fC9ShcDzpAXI\u002fC9ShcOUBI4XoUrkc4QHE9Ctej8DZA"},"type":"scatter"},{"hovertemplate":"RT: $%{y:.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#f59e0b","width":2.2},"name":"Real-Time LMP","x":["23:00","00:00","01:00","02:00","03:00","04:00","05:00","06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"],"y":{"dtype":"f8","bdata":"w\u002fUoXI\u002fCOEDD9Shcj8I7QOF6FK5H4T9A7FG4HoVrPUApXI\u002fC9Wg9QK5H4XoU7jlAzczMzMxMOkAzMzMzMzM7QArXo3A9ij1Aw\u002fUoXI9CQEAK16NwPco5QFK4HoXrUTlAMzMzMzOzOUDhehSuRyE6QClcj8L1KDpAFK5H4XpUOUDNzMzMzIw6QHE9CtejsD1ACtejcD1KPUBmZmZmZqY7QGZmZmZmpjtA7FG4HoVrOED2KFyPwrU4QHE9CtejsDRA"},"type":"scatter"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"margin":{"l":54,"r":54,"t":16,"b":46},"legend":{"font":{"size":10},"orientation":"h","y":-0.22,"x":0},"xaxis":{"gridcolor":"#1e2430"},"yaxis":{"gridcolor":"#1e2430","title":{"text":"Price ($\u002fMWh)"}},"yaxis2":{"overlaying":"y","side":"right","showgrid":false,"title":{"text":"Spread ($\u002fMWh)"}},"paper_bgcolor":"#131722","plot_bgcolor":"#0d1118","height":300,"autosize":true,"hovermode":"x unified"},                        {"responsive": true, "displayModeBar": false}                    )                };            </script>        </div>
+      <div class="meta" style="margin-top:6px;">
+        Green bars = Day-Ahead cleared higher than Real-Time (<code>INC</code> wins). Red bars = Real-Time ran hotter than Day-Ahead (<code>INC</code> loses).
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Biggest Hours of the Day</h2>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Moment</th><th>Hour (CT)</th><th>DA</th><th>RT</th><th>Spread</th><th>Ensemble Call</th><th>Ensemble P&amp;L</th></tr></thead>
+          <tbody><tr><td>Worst RT Spike</td><td class='mono'>01:00</td><td class='mono'>$25.00</td><td class='mono'>$31.88</td><td class='mono neg'>−$6.88</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$4.50</td></tr><tr><td>Worst RT Spike</td><td class='mono'>03:00</td><td class='mono'>$25.24</td><td class='mono'>$29.41</td><td class='mono neg'>−$4.17</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$2.85</td></tr><tr><td>Worst RT Spike</td><td class='mono'>02:00</td><td class='mono'>$25.35</td><td class='mono'>$29.42</td><td class='mono neg'>−$4.07</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$2.79</td></tr><tr><td>Biggest DA Cushion</td><td class='mono'>16:00</td><td class='mono'>$35.14</td><td class='mono'>$29.69</td><td class='mono pos'>+$5.45</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$3.02</td></tr><tr><td>Biggest DA Cushion</td><td class='mono'>15:00</td><td class='mono'>$30.19</td><td class='mono'>$26.55</td><td class='mono pos'>+$3.64</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.92</td></tr><tr><td>Biggest DA Cushion</td><td class='mono'>10:00</td><td class='mono'>$27.81</td><td class='mono'>$25.32</td><td class='mono pos'>+$2.49</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.21</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Full 24-Hour Settlement Table (2027-01-01)</summary>
+        <div class="scroll-x" style="margin-top:10px;">
+          <table>
+            <thead><tr><th>Hour (CT)</th><th>DA</th><th>RT</th><th>Spread</th><th>Δ Energy</th><th>Δ Cong.</th><th>Model A</th><th>Model D</th><th>Ensemble</th><th>Ens. P&amp;L</th></tr></thead>
+            <tbody><tr><td class='mono'>23:00</td><td class='mono'>$26.82</td><td class='mono'>$24.76</td><td class='mono pos'>+$2.06</td><td class='mono'>+$0.70</td><td class='mono'>+$2.37</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.95</td></tr><tr><td class='mono'>00:00</td><td class='mono'>$25.93</td><td class='mono'>$27.76</td><td class='mono neg'>−$1.83</td><td class='mono'>−$2.40</td><td class='mono'>+$1.10</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$1.42</td></tr><tr><td class='mono'>01:00</td><td class='mono'>$25.00</td><td class='mono'>$31.88</td><td class='mono neg'>−$6.88</td><td class='mono'>−$2.56</td><td class='mono'>−$2.47</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$4.50</td></tr><tr><td class='mono'>02:00</td><td class='mono'>$25.35</td><td class='mono'>$29.42</td><td class='mono neg'>−$4.07</td><td class='mono'>−$1.77</td><td class='mono'>−$0.55</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$2.79</td></tr><tr><td class='mono'>03:00</td><td class='mono'>$25.24</td><td class='mono'>$29.41</td><td class='mono neg'>−$4.17</td><td class='mono'>−$0.38</td><td class='mono'>−$2.87</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$2.85</td></tr><tr><td class='mono'>04:00</td><td class='mono'>$25.90</td><td class='mono'>$25.93</td><td class='mono neg'>−$0.03</td><td class='mono'>+$0.81</td><td class='mono'>+$1.01</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$0.32</td></tr><tr><td class='mono'>05:00</td><td class='mono'>$27.21</td><td class='mono'>$26.30</td><td class='mono pos'>+$0.91</td><td class='mono'>+$2.15</td><td class='mono'>−$0.67</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.25</td></tr><tr><td class='mono'>06:00</td><td class='mono'>$29.66</td><td class='mono'>$27.20</td><td class='mono pos'>+$2.46</td><td class='mono'>+$4.43</td><td class='mono'>−$1.28</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.20</td></tr><tr><td class='mono'>07:00</td><td class='mono'>$31.46</td><td class='mono'>$29.54</td><td class='mono pos'>+$1.92</td><td class='mono'>+$3.56</td><td class='mono'>−$0.98</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.87</td></tr><tr><td class='mono'>08:00</td><td class='mono'>$28.55</td><td class='mono'>$32.52</td><td class='mono neg'>−$3.97</td><td class='mono'>−$3.25</td><td class='mono'>−$0.13</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$2.73</td></tr><tr><td class='mono'>09:00</td><td class='mono'>$27.44</td><td class='mono'>$25.79</td><td class='mono pos'>+$1.65</td><td class='mono'>+$2.02</td><td class='mono'>$0.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.70</td></tr><tr><td class='mono'>10:00</td><td class='mono'>$27.81</td><td class='mono'>$25.32</td><td class='mono pos'>+$2.49</td><td class='mono'>+$3.11</td><td class='mono'>−$0.01</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.21</td></tr><tr><td class='mono'>11:00</td><td class='mono'>$27.24</td><td class='mono'>$25.70</td><td class='mono pos'>+$1.54</td><td class='mono'>+$2.47</td><td class='mono'>−$0.02</td><td class='mono'>INC 1.00</td><td class='mono'>SKIP</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.63</td></tr><tr><td class='mono'>12:00</td><td class='mono'>$27.00</td><td class='mono'>$26.13</td><td class='mono pos'>+$0.87</td><td class='mono'>+$2.15</td><td class='mono'>−$0.01</td><td class='mono'>INC 1.00</td><td class='mono'>SKIP</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.23</td></tr><tr><td class='mono'>13:00</td><td class='mono'>$26.35</td><td class='mono'>$26.16</td><td class='mono pos'>+$0.19</td><td class='mono'>+$1.46</td><td class='mono'>−$0.01</td><td class='mono'>INC 1.00</td><td class='mono'>SKIP</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$0.19</td></tr><tr><td class='mono'>14:00</td><td class='mono'>$27.35</td><td class='mono'>$25.33</td><td class='mono pos'>+$2.02</td><td class='mono'>+$3.17</td><td class='mono'>−$0.02</td><td class='mono'>INC 1.00</td><td class='mono'>SKIP</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.93</td></tr><tr><td class='mono'>15:00</td><td class='mono'>$30.19</td><td class='mono'>$26.55</td><td class='mono pos'>+$3.64</td><td class='mono'>+$4.86</td><td class='mono'>−$0.01</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.92</td></tr><tr><td class='mono'>16:00</td><td class='mono'>$35.14</td><td class='mono'>$29.69</td><td class='mono pos'>+$5.45</td><td class='mono'>+$6.13</td><td class='mono'>$0.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$3.02</td></tr><tr><td class='mono'>17:00</td><td class='mono'>$31.54</td><td class='mono'>$29.29</td><td class='mono pos'>+$2.25</td><td class='mono'>+$3.18</td><td class='mono'>−$0.02</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.07</td></tr><tr><td class='mono'>18:00</td><td class='mono'>$28.56</td><td class='mono'>$27.65</td><td class='mono pos'>+$0.91</td><td class='mono'>+$1.17</td><td class='mono'>−$0.03</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.25</td></tr><tr><td class='mono'>19:00</td><td class='mono'>$26.06</td><td class='mono'>$27.65</td><td class='mono neg'>−$1.59</td><td class='mono'>−$0.95</td><td class='mono'>$0.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$1.27</td></tr><tr><td class='mono'>20:00</td><td class='mono'>$25.36</td><td class='mono'>$24.42</td><td class='mono pos'>+$0.94</td><td class='mono'>+$1.61</td><td class='mono'>$0.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$0.27</td></tr><tr><td class='mono'>21:00</td><td class='mono'>$24.28</td><td class='mono'>$24.71</td><td class='mono neg'>−$0.43</td><td class='mono'>+$0.46</td><td class='mono'>$0.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 1.00</td><td class='mono'>INC 0.61</td><td class='mono neg'>−$0.57</td></tr><tr><td class='mono'>22:00</td><td class='mono'>$22.94</td><td class='mono'>$20.69</td><td class='mono pos'>+$2.25</td><td class='mono'>+$2.95</td><td class='mono'>+$0.10</td><td class='mono'>INC 1.00</td><td class='mono'>SKIP</td><td class='mono'>INC 0.61</td><td class='mono pos'>+$1.07</td></tr></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <footer>Yesterday's Debrief · Auto-generated every morning from settled MISO &amp; weather data · <a href="./index.html" style="color:#60a5fa; text-decoration:none;">← Back to Live Cockpit</a></footer>
+  </div>
+</body>
+</html>
